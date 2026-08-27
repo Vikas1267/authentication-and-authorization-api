@@ -205,5 +205,5 @@ Follow these 5 simple steps to test the entire authentication & authorization fl
 
 ## 👤 Author
 
-**Vikas Indla**  
-Backend Engineer | Spring Boot | REST APIs
+**Omvikas Indla**  
+Java Full Stack Engineer | Spring Boot | REST APIs 
