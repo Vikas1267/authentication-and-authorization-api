@@ -22,14 +22,12 @@ public class DataInitializer {
     ) {
         return args -> {
 
-            // ---- ROLES ----
             Role adminRole = roleRepository.findByName("ROLE_ADMIN")
                     .orElseGet(() -> roleRepository.save(new Role("ROLE_ADMIN")));
 
             Role userRole = roleRepository.findByName("ROLE_USER")
                     .orElseGet(() -> roleRepository.save(new Role("ROLE_USER")));
 
-            // ---- USERS ----
             if (userRepository.findByUsername("admin").isEmpty()) {
                 User admin = new User(
                         "admin",

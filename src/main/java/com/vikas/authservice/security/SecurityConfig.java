@@ -30,6 +30,9 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
+                                "/health",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
                                 "/h2-console/**"
                         ).permitAll()
                         .anyRequest().authenticated()
@@ -39,7 +42,6 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class
                 );
 
-        // Needed for H2 console
         http.headers(headers -> headers.frameOptions(frame -> frame.disable()));
 
         return http.build();

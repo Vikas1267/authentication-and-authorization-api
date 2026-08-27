@@ -1,242 +1,209 @@
-# 🔐 Authentication & Authorization API (Spring Boot)
+# 🔐 Spring Boot Authentication & Authorization API
 
-A production-ready **Authentication & Authorization backend service** built using **Spring Boot, Spring Security, JWT**, and **H2/PostgreSQL**, deployed on **AWS EC2**.
+[![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](https://www.oracle.com/java/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.9-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Security](https://img.shields.io/badge/Spring%20Security-6.x-blue.svg)](https://spring.io/projects/spring-security)
+[![JWT](https://img.shields.io/badge/JWT-0.11.5-black.svg)](https://jwt.io/)
+[![OpenAPI](https://img.shields.io/badge/Swagger-OpenAPI%203-green.svg)](https://swagger.io/)
 
-This service provides secure login, token-based authentication, role-based access control, and protected APIs — designed to be used as a standalone auth microservice or integrated into larger systems.
+A production-grade, stateless **Authentication & Authorization backend microservice** built using **Spring Boot 3, Spring Security, JWT (Access + Refresh Tokens)**, and an **H2 in-memory database**.
 
----
-
-## 🚀 Live Deployment
-  
-- 📘 **Swagger UI**: http://51.21.192.193:8080/swagger-ui/index.html  
-- ❤️ **Health Check**: http://51.21.192.193:8080/health  
-- 📘 **Api docs** : http://51.21.192.193:8080/v3/api-docs
-
-> ⚠️ Note: AWS has recently removed my instance due to billing issues.
-> Link wont Work for now.
-
----
-## Screenshots : 
-
-[AWS instance]
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/057b7306-023f-4d9b-89be-29b554cb6ec7" />
-
-[JWT token]
-<img width="977" height="777" alt="Screenshot 2026-01-08 222425" src="https://github.com/user-attachments/assets/c3a6ab53-f11b-437c-9724-58fe78be0ae1" />
-
-[Admin dashboard]
-<img width="939" height="691" alt="Screenshot 2026-01-09 222638" src="https://github.com/user-attachments/assets/9429ee31-f4d6-4101-a2be-26f686e209e9" />
-
-[GET Method]
-<img width="930" height="819" alt="Screenshot 2026-01-10 223319" src="https://github.com/user-attachments/assets/8657a4e6-a1eb-4ea4-9cea-fe33f7a1a742" />
-
-[Access and Refresh Tokens]
-<img width="893" height="829" alt="Screenshot 2026-01-12 090002" src="https://github.com/user-attachments/assets/51ca017e-f84a-4f8a-869b-1de724a77f38" />
-
-
-
-
-## 🧩 Features
-
-- User authentication using **JWT (Access + Refresh Tokens)**
-- Secure login and logout flow
-- Token refresh mechanism
-- Role-based authorization
-- Protected APIs using Spring Security filters
-- Centralized exception handling
-- Swagger/OpenAPI documentation
-- Health check endpoint
-- Deployed and managed on AWS EC2 using systemd
+This project demonstrates industry-standard security patterns, including token-based authentication, Role-Based Access Control (RBAC), token lifecycle management (Refresh & Logout), centralized exception handling, and full Swagger OpenAPI 3 interactive documentation.
 
 ---
 
-## 🛠 Tech Stack
+## ✨ Features
 
-- **Backend**: Java 17, Spring Boot
-- **Security**: Spring Security, JWT
-- **Database**: H2 (in-memory) / PostgreSQL-ready
-- **Build Tool**: Maven
-- **API Docs**: Swagger (OpenAPI 3)
-- **Deployment**: AWS EC2 (Linux), systemd
-- **Server**: Embedded Tomcat
+- **🔐 Dual Token Architecture**: Short-lived JWT Access Tokens (15 min) + long-lived Refresh Tokens (7 days).
+- **🛡️ Role-Based Access Control (RBAC)**: Enforced authorization for `ROLE_USER` and `ROLE_ADMIN`.
+- **🚪 Complete Auth Lifecycle**: Login, token refresh, and DB-backed logout/token invalidation.
+- **⚡ In-Memory H2 Database**: Pre-configured with automatic schema generation and seeded test accounts.
+- **📜 Swagger UI / OpenAPI 3**: Embedded interactive API testing workbench with JWT Bearer authorization support.
+- **❤️ Health Check Endpoint**: Unprotected status endpoint for uptime monitoring.
+
+---
+
+## 🛠 Tech Stack & Dependencies
+
+| Layer | Technology |
+|---|---|
+| **Framework** | Spring Boot 3.5.9 |
+| **Language** | Java 17 / 21 |
+| **Security** | Spring Security 6.x |
+| **JWT Library** | `io.jsonwebtoken:jjwt-api:0.11.5` |
+| **Database** | H2 Database (`jdbc:h2:mem:authdb`) |
+| **ORM / Persistence** | Spring Data JPA / Hibernate |
+| **API Documentation** | Springdoc OpenAPI UI (`2.8.5`) |
+| **Build Tool** | Apache Maven |
+
+---
+
+## 👤 Default Seeded Accounts
+
+The application automatically seeds the database on startup with the following test credentials:
+
+| Username | Password | Role | Access Permissions |
+|---|---|---|---|
+| `admin` | `admin` | `ROLE_ADMIN` | Full access to all endpoints, including `/admin/dashboard` |
+| `user` | `user` | `ROLE_USER` | Access to user endpoints like `/user/profile` |
 
 ---
 
 ## 🔑 API Endpoints Overview
 
-### Authentication
-| Method | Endpoint        | Description |
-|------|----------------|------------|
-| POST | `/auth/login`   | Authenticate user & generate tokens |
-| POST | `/auth/refresh` | Refresh access token |
-| POST | `/auth/logout`  | Invalidate refresh token |
+### 1. Authentication Endpoints
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/auth/login` | Public | Validates user credentials; returns Access & Refresh tokens |
+| `POST` | `/auth/refresh` | Public | Exchanges a valid Refresh token for a new Access token |
+| `POST` | `/auth/logout` | Authenticated | Deletes the refresh token from the database |
 
-### Protected APIs
-| Method | Endpoint        | Description |
-|------|----------------|------------|
-| GET  | `/user/profile` | Fetch authenticated user profile |
+### 2. Protected Resource Endpoints
+| Method | Endpoint | Access | Required Role | Description |
+|---|---|---|---|---|
+| `GET` | `/user/profile` | Protected | `ROLE_USER` / `ROLE_ADMIN` | Fetches profile info for the logged-in user |
+| `GET` | `/admin/dashboard` | Protected | `ROLE_ADMIN` | Admin-only dashboard resource |
+| `GET` | `/secure` | Protected | Any Authenticated | Test endpoint for JWT filter validation |
 
-### Utility
-| Method | Endpoint |
-|------|----------|
-| GET  | `/health` |
-
----
-
-## 🔒 Authentication Flow
-
-1. User logs in via `/auth/login`
-2. Server returns **JWT Access Token + Refresh Token**
-3. Client sends `Authorization: <access_token>` for protected APIs
-4. Access token expiry handled via `/auth/refresh`
+### 3. Utility & Developer Tools
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/health` | Public | Health check ping (`OK`) |
+| `GET` | `/swagger-ui/index.html` | Public | Interactive Swagger API Documentation |
+| `GET` | `/h2-console` | Public | Database Web Console |
 
 ---
 
-## 🧪 Running Locally
+## 🚀 Quick Start (Running Locally)
 
-bash
+### Prerequisites
+- **JDK 17** or higher
+- **Git**
 
-1.git clone https://github.com/Vikas1267/authentication-and-authorization-api.git
-(rename root folder to authservice)
+### Steps to Run
 
-2.cd authservice
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Vikas1267/authentication-and-authorization-api.git
+   cd authentication-and-authorization-api
+   ```
 
-3.mvn clean package
+2. **Start the application**:
+   - **Windows (Command Prompt / PowerShell)**:
+     ```powershell
+     .\mvnw.cmd spring-boot:run
+     ```
+   - **Linux / macOS**:
+     ```bash
+     ./mvnw spring-boot:run
+     ```
 
-4.java -jar target/authservice-0.0.1-SNAPSHOT.jar
-
-
----
-
-🔐 How to Use the API (via Swagger UI)
-
-This API is designed to be tested directly from Swagger UI.
-
-Step 1: Open Swagger UI
-
-Go to:
-
-**Link** : http://51.21.192.193:8080/swagger-ui/index.html
-
-Step 2: Login (Get JWT Token)
-
-* Expand POST /auth/login
-
-* Click Try it out
-
-* Enter request body in JSON format:
-
-{
-
-  "username": "admin",
-  
-  "password": "admin"
-  
-  
-}
-
-
-* Click Execute
-
-* Copy the accessToken from the response
-
-Step 3: Authorize (Set Bearer Token)
-
-* Click Authorize (🔒 button at top right)
-
-*Paste the access token in the box:
-
-
-* Click Authorize
-
-* Close the dialog
-
-✅ You are now authenticated for all protected APIs.
-
-Step 4: Access Protected APIs
-
-* After authorization:
-
-* Open any secured endpoint (🔒 icon)
-
-* Click Try it out
-
-* Click Execute
-
-Example:
-
-GET /user/profile
-
-
-you'll get 200 or succeed Response
-
-Step 5: Logout (Optional)
-
-To invalidate the session:
-
-* Use POST /auth/logout
-
-* Execute while authenticated
-
-*Token will no longer be valid
-
-* Token Refresh (When Access Token Expires)
-
-* If access token expires:
-
-* Call POST /auth/refresh
-
-* Use refresh token
-
-* Receive a new access token
-
-* Re-authorize in Swagger
-
-🧠 Usage Pattern (General Rule)
-
-Login → Copy Token → Authorize → Call Protected APIs → Logout / Refresh
-
-This same flow applies whether you use:
-
-Swagger UI
-
-Postman
-
-Frontend application
-
-Mobile app
+3. **Verify server startup**:
+   The server will start on port `8080`. You can confirm it's running by visiting:
+   ```
+   http://localhost:8080/health
+   ```
 
 ---
 
-Access Swagger:
+## 📖 Comprehensive Guide: How to Use Swagger UI
 
-**http://51.21.192.193:8080/swagger-ui/index.html**
+Swagger UI provides a graphical workbench directly in your browser to test every API endpoint without needing external tools like Postman.
+
+### 🌐 Accessing Swagger UI
+Open your browser and navigate to:  
+👉 **[http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)**
+
 ---
 
-☁️ Deployment Details
-Hosted on AWS EC2 (Amazon Linux 2023)
+### 💡 Detailed Breakdown of API Endpoints
 
-Application managed via systemd
+#### 1️⃣ `POST /auth/login` (User Login)
+* **What it does**: Takes a JSON body containing `username` and `password`. It authenticates your credentials against the database.
+* **What it returns**: A JSON object containing an `accessToken` (valid for 15 minutes) and a `refreshToken` (valid for 7 days).
 
-JVM memory optimized for low-resource instance
+#### 2️⃣ `POST /auth/refresh` (Token Renewal)
+* **What it does**: Takes an existing `refreshToken` in the request body. If the refresh token is valid and not expired, it issues a brand new `accessToken`.
+* **Why use it**: Allows client applications to keep the user logged in without forcing them to re-enter passwords when their short-lived access token expires.
 
-Swap configured for stability on t3.micro
+#### 3️⃣ `POST /auth/logout` (User Logout)
+* **What it does**: Invalidates the authenticated user's session by removing their refresh token from the database.
+* **Requirements**: Requires a valid `Authorization: Bearer <accessToken>` header.
 
-📌 Future Improvements
-User registration endpoint
+#### 4️⃣ `GET /user/profile` (User Profile Data)
+* **What it does**: Returns the authenticated user's profile info.
+* **Requirements**: Accessible by any user with `ROLE_USER` or `ROLE_ADMIN`.
 
-Persistent database (PostgreSQL/RDS)
+#### 5️⃣ `GET /admin/dashboard` (Admin Panel)
+* **What it does**: Returns admin dashboard data.
+* **Requirements**: Restricted strictly to users with `ROLE_ADMIN` (e.g., `admin`). Access attempts by regular users will be rejected with HTTP 403 Forbidden.
 
-Redis-based token blacklist
+---
 
-Rate limiting
+### 🧪 Step-by-Step Swagger Testing Walkthrough
 
-Docker & CI/CD pipeline
+Follow these 5 simple steps to test the entire authentication & authorization flow:
 
-HTTPS with Nginx + SSL
+#### Step 1: Login & Acquire Tokens
+1. In Swagger UI, click to expand **`POST /auth/login`**.
+2. Click the **Try it out** button on the right.
+3. In the **Request body** text area, paste the test credentials:
+   ```json
+   {
+     "username": "admin",
+     "password": "admin"
+   }
+   ```
+4. Click **Execute**.
+5. Scroll down to **Server response (Code 200)**. Copy the `accessToken` string (without quotes):
+   ```json
+   {
+     "accessToken": "eyJhbGciOiJIUzI1Ni...",
+     "refreshToken": "7c8e91f4-..."
+   }
+   ```
 
-👤 Author
+---
 
-Vikas Indla
+#### Step 2: Authorize Swagger UI with JWT Bearer Token
+1. Scroll to the top right of the Swagger UI page and click the green **Authorize 🔓** button.
+2. In the modal dialog that appears, paste your copied `accessToken` into the **Value** box.
+3. Click **Authorize**, then click **Close**.
+4. You will notice the padlock icons next to secured endpoints change to locked (🔒).
 
-Backend Engineer | Spring Boot | REST APIs | AWS
+---
+
+#### Step 3: Call Protected Endpoints
+1. Expand **`GET /user/profile`** $\rightarrow$ Click **Try it out** $\rightarrow$ Click **Execute**.  
+   - **Response**: `200 OK` with payload `"User profile fetched successfully"`.
+2. Expand **`GET /admin/dashboard`** $\rightarrow$ Click **Try it out** $\rightarrow$ Click **Execute**.  
+   - **Response**: `200 OK` with payload `"Admin dashboard accessed"`.
+
+> 💡 **Try Role Enforcement**: If you log in as `username: "user"` / `password: "user"`, authorize with that token, and call `GET /admin/dashboard`, Spring Security will return **403 Forbidden** because the user lacks `ROLE_ADMIN`!
+
+---
+
+#### Step 4: Test Token Refresh Flow
+1. Copy the `refreshToken` you received during login in Step 1.
+2. Expand **`POST /auth/refresh`** $\rightarrow$ Click **Try it out**.
+3. Paste the JSON payload:
+   ```json
+   {
+     "refreshToken": "your_copied_refresh_token_here"
+   }
+   ```
+4. Click **Execute**. You will receive a new `accessToken`!
+
+---
+
+#### Step 5: Logout
+1. Expand **`POST /auth/logout`** $\rightarrow$ Click **Try it out** $\rightarrow$ Click **Execute**.
+2. Response: `200 OK` `"Logged out successfully"`.
+3. If you try to use the old `refreshToken` with `/auth/refresh` after logging out, the request will fail because the token was deleted from the database.
+
+---
+
+## 👤 Author
+
+**Vikas Indla**  
+Backend Engineer | Spring Boot | REST APIs

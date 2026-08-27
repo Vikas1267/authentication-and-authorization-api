@@ -13,16 +13,13 @@ public class Role {
     @Column(unique = true, nullable = false)
     private String name;
 
-    // REQUIRED by JPA
     public Role() {
     }
 
-    // USE THIS CONSTRUCTOR
     public Role(String name) {
         this.name = name;
     }
 
-    // getters & setters
     public Long getId() {
         return id;
     }

@@ -12,7 +12,7 @@ import java.util.UUID;
 public class RefreshTokenService {
 
     private static final long REFRESH_TOKEN_DURATION_MS =
-            7L * 24 * 60 * 60 * 1000; // 7 days
+            7L * 24 * 60 * 60 * 1000;
 
     private final RefreshTokenRepository repository;
 
@@ -21,8 +21,6 @@ public class RefreshTokenService {
     }
 
     public RefreshToken createRefreshToken(User user) {
-
-        // one refresh token per user
         repository.findByUser(user)
                 .ifPresent(repository::delete);
 
@@ -42,14 +40,11 @@ public class RefreshTokenService {
                         new RuntimeException("Invalid refresh token"));
     }
 
-    // 🔥 IMPORTANT FIX: return RefreshToken
     public RefreshToken verifyExpiration(RefreshToken token) {
-
         if (token.getExpiryDate().isBefore(Instant.now())) {
             repository.delete(token);
             throw new RuntimeException("Refresh token expired");
         }
-
         return token;
     }
 

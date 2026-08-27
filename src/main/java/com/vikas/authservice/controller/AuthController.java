@@ -33,7 +33,6 @@ public class AuthController {
         this.refreshTokenService = refreshTokenService;
     }
 
-    // ---------------- LOGIN ----------------
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest request) {
 
@@ -59,7 +58,6 @@ public class AuthController {
         );
     }
 
-    // ---------------- REFRESH ----------------
     @PostMapping("/refresh")
     public LoginResponse refresh(@RequestBody RefreshRequest request) {
 
@@ -86,7 +84,6 @@ public class AuthController {
         );
     }
 
-    // ---------------- LOGOUT (JWT-based) ----------------
     @PostMapping("/logout")
     public String logout() {
 

@@ -15,7 +15,7 @@ public class JwtUtil {
             "THIS_IS_A_VERY_LONG_SECRET_KEY_FOR_JWT_SIGNING_CHANGE_IN_PROD";
 
     private static final long ACCESS_TOKEN_EXPIRATION =
-            1000 * 60 * 15; // 15 minutes
+            1000 * 60 * 15;
 
     private final Key key = Keys.hmacShaKeyFor(SECRET.getBytes());
 
