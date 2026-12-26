@@ -1,209 +1,193 @@
-# 🔐 Spring Boot Authentication & Authorization API
+# Authentication & Authorization API
 
-[![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.9-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Spring Security](https://img.shields.io/badge/Spring%20Security-6.x-blue.svg)](https://spring.io/projects/spring-security)
-[![JWT](https://img.shields.io/badge/JWT-0.11.5-black.svg)](https://jwt.io/)
-[![OpenAPI](https://img.shields.io/badge/Swagger-OpenAPI%203-green.svg)](https://swagger.io/)
+Centralized authentication and authorization microservice built with Spring Boot 3.5, Spring Security 6.5, PostgreSQL, and asymmetric JWTs (`RS256`, `PS256`, or `ES384`).
 
-A production-grade, stateless **Authentication & Authorization backend microservice** built using **Spring Boot 3, Spring Security, JWT (Access + Refresh Tokens)**, and an **H2 in-memory database**.
+Built to sit between any frontend (React, Next.js, Vue, mobile apps) and any backend or API gateway (Spring Boot, Node.js, Python, Go, Nginx, Traefik), supporting both offline JWKS signature verification and online token introspection / policy checks.
 
-This project demonstrates industry-standard security patterns, including token-based authentication, Role-Based Access Control (RBAC), token lifecycle management (Refresh & Logout), centralized exception handling, and full Swagger OpenAPI 3 interactive documentation.
+## Tech Stack
 
----
+- **Java 17+** / **Spring Boot 3.5.9** / **Spring Security 6.5**
+- **PostgreSQL** (with automatic in-memory **H2** fallback in PostgreSQL compatibility mode when cloned locally without Postgres)
+- **Nimbus JOSE + JWT** (`RS256` / `PS256` / `ES384`, JWKS discovery, key rotation)
+- **Bucket4j + Caffeine** (bounded token-bucket rate limiting and token-state caching)
+- **Spring Mail** (async email verification and password reset delivery when SMTP is configured)
+- **Springdoc OpenAPI 3** (Swagger UI)
 
-## ✨ Features
+## Core Features
 
-- **🔐 Dual Token Architecture**: Short-lived JWT Access Tokens (15 min) + long-lived Refresh Tokens (7 days).
-- **🛡️ Role-Based Access Control (RBAC)**: Enforced authorization for `ROLE_USER` and `ROLE_ADMIN`.
-- **🚪 Complete Auth Lifecycle**: Login, token refresh, and DB-backed logout/token invalidation.
-- **⚡ In-Memory H2 Database**: Pre-configured with automatic schema generation and seeded test accounts.
-- **📜 Swagger UI / OpenAPI 3**: Embedded interactive API testing workbench with JWT Bearer authorization support.
-- **❤️ Health Check Endpoint**: Unprotected status endpoint for uptime monitoring.
+- **User Auth & Session Lifecycle**: Registration, username/email login, strong password rules, per-account lockout, multi-device refresh sessions, refresh token rotation with reuse family revocation, immediate access-token `jti` revocation on logout, `logout-all` via `tokenVersion`, and self-service deactivation (`DELETE /user/account`).
+- **Two-Step TOTP MFA**: RFC 6238 6-digit authenticator app enrollment (`otpauth://` URI), AES-256-GCM encrypted secrets at rest, time-step replay prevention, pre-auth `mfa_challenge` token isolation, and SHA-256 hashed single-use recovery codes.
+- **OAuth 2.0 & OIDC**: Discovery metadata (`/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server`), public key distribution (`/.well-known/jwks.json`), Authorization Code + mandatory PKCE (`S256`), Client Credentials (`client_credentials`), RFC 8693 Token Exchange (delegated `act` claim with strict scope downscoping), RFC 7662 Introspection, and RFC 7009 Revocation.
+- **Gateway & Polyglot Backend Support**:
+  - Offline verification via `GET /.well-known/jwks.json`
+  - Online policy evaluation via `POST /auth/authorize-check`
+  - Reverse-proxy ForwardAuth via `GET /auth/verify` (returns `X-Auth-User-Id`, `X-Auth-Username`, `X-Auth-Roles`, `X-Auth-Permissions`)
+  - Scoped backend API keys (`X-Api-Key`) alongside HTTP Basic client credentials
+- **RBAC & Governance**: Hierarchical roles (`ROLE_ADMIN > ROLE_MODERATOR > ROLE_USER`), granular permission authorities, admin user/role/client/API-key endpoints, zero-downtime key rotation, and security audit logging.
 
----
+## Project Structure
 
-## 🛠 Tech Stack & Dependencies
+```text
+src/main/java/com/vikas/authservice/
+├── config/       # Properties, DataSource auto-fallback, async executor, seed data, OpenAPI
+├── controller/   # Auth, AccountRecovery, Mfa, OAuth2, Gateway, WellKnown, User, Admin, Health
+├── dto/          # Validated request/response models and ApiResponse envelope
+├── entity/       # User, Role, Permission, RefreshToken, RevokedToken, VerificationToken, MfaRecoveryCode, ServiceClient, AuthorizationCode, ApiKey, AuditLog
+├── exception/    # Typed HTTP exceptions and GlobalExceptionHandler
+├── repository/   # Spring Data JPA repositories and scalar auth-state projections
+├── security/     # Filter chain, JWT & JWK key strategies, Bucket4j limiter, CORS, cookies, AES-GCM
+└── service/      # Auth, MFA/TOTP, OAuth2 grant handlers, introspection, caching, audit, mail
+```
 
-| Layer | Technology |
-|---|---|
-| **Framework** | Spring Boot 3.5.9 |
-| **Language** | Java 17 / 21 |
-| **Security** | Spring Security 6.x |
-| **JWT Library** | `io.jsonwebtoken:jjwt-api:0.11.5` |
-| **Database** | H2 Database (`jdbc:h2:mem:authdb`) |
-| **ORM / Persistence** | Spring Data JPA / Hibernate |
-| **API Documentation** | Springdoc OpenAPI UI (`2.8.5`) |
-| **Build Tool** | Apache Maven |
+## Running Locally
 
----
+### Option 1: Zero-Config Run (Maven Wrapper)
 
-## 👤 Default Seeded Accounts
+```powershell
+.\mvnw.cmd spring-boot:run
+```
 
-The application automatically seeds the database on startup with the following test credentials:
+On startup (`dev` profile by default):
+1. `SmartDataSourceConfig` tries connecting to PostgreSQL at `jdbc:postgresql://localhost:5432/authdb` with username `root` and password `root` (and creates `authdb` if it does not exist).
+2. If PostgreSQL is not installed or unavailable, it automatically falls back to an embedded H2 database (`MODE=PostgreSQL`), so anyone cloning the repo can run it immediately.
 
-| Username | Password | Role | Access Permissions |
+Useful local URLs:
+- Health & active DB engine: `http://localhost:8080/health`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- OIDC Discovery: `http://localhost:8080/.well-known/openid-configuration`
+- Public JWKS: `http://localhost:8080/.well-known/jwks.json`
+- H2 Console (dev): `http://localhost:8080/h2-console`
+
+### Option 2: Docker Compose (App + PostgreSQL)
+
+```bash
+docker compose up -d --build
+```
+
+### Seeded Development Accounts & Clients (`dev` profile only)
+
+| Kind | Identifier | Password / Secret | Notes |
 |---|---|---|---|
-| `admin` | `admin` | `ROLE_ADMIN` | Full access to all endpoints, including `/admin/dashboard` |
-| `user` | `user` | `ROLE_USER` | Access to user endpoints like `/user/profile` |
+| User | `admin` (`admin@authservice.local`) | `Admin@123456!` | `ROLE_ADMIN` with all permissions |
+| User | `user` (`user@authservice.local`) | `User@123456!` | `ROLE_USER` (`profile:read`, `profile:write`, `sessions:manage`) |
+| Client | `demo-gateway` | `gateway-dev-secret-change-me` | Confidential client (`client_credentials`, scopes `introspect authorize`) |
+| Client | `demo-spa` | - | Public PKCE client (`http://localhost:3000/callback`, `http://localhost:5173/callback`) |
+| Client | `demo-backend` | `backend-dev-secret-change-me` | Confidential client (`authorization_code`, `refresh_token`, `client_credentials`, `token-exchange`) |
 
----
+## API Endpoints
 
-## 🔑 API Endpoints Overview
-
-### 1. Authentication Endpoints
-| Method | Endpoint | Access | Description |
+### Discovery & Health
+| Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/auth/login` | Public | Validates user credentials; returns Access & Refresh tokens |
-| `POST` | `/auth/refresh` | Public | Exchanges a valid Refresh token for a new Access token |
-| `POST` | `/auth/logout` | Authenticated | Deletes the refresh token from the database |
+| `GET` | `/health` | Public | Database connectivity, `databaseEngine`, and JWK key readiness |
+| `GET` | `/actuator/health/liveness` | Public | Container liveness probe |
+| `GET` | `/.well-known/jwks.json` | Public | Public asymmetric signing keys |
+| `GET` | `/.well-known/openid-configuration` | Public | OIDC discovery document |
+| `GET` | `/.well-known/oauth-authorization-server` | Public | OAuth 2.0 server metadata |
 
-### 2. Protected Resource Endpoints
-| Method | Endpoint | Access | Required Role | Description |
-|---|---|---|---|---|
-| `GET` | `/user/profile` | Protected | `ROLE_USER` / `ROLE_ADMIN` | Fetches profile info for the logged-in user |
-| `GET` | `/admin/dashboard` | Protected | `ROLE_ADMIN` | Admin-only dashboard resource |
-| `GET` | `/secure` | Protected | Any Authenticated | Test endpoint for JWT filter validation |
-
-### 3. Utility & Developer Tools
-| Method | Endpoint | Access | Description |
+### Authentication, Sessions & Recovery
+| Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/health` | Public | Health check ping (`OK`) |
-| `GET` | `/swagger-ui/index.html` | Public | Interactive Swagger API Documentation |
-| `GET` | `/h2-console` | Public | Database Web Console |
+| `POST` | `/auth/register` | Public | Create a new `ROLE_USER` account |
+| `POST` | `/auth/login` | Public | Login with username or email (`X-Token-Transport: cookie` optional) |
+| `POST` | `/auth/refresh` | Public | Rotate refresh token (JSON body or `HttpOnly` cookie) |
+| `POST` | `/auth/logout` | `ROLE_USER`+ | Revoke current session and access token `jti` |
+| `POST` | `/auth/logout-all` | `ROLE_USER`+ | Revoke all sessions and invalidate existing access tokens |
+| `GET` | `/auth/me` | `ROLE_USER`+ | Current user profile, roles, and permissions |
+| `GET` / `DELETE` | `/auth/sessions`, `/auth/sessions/{familyId}` | `ROLE_USER`+ | View active sessions or revoke a specific session |
+| `POST` | `/auth/change-password` | `ROLE_USER`+ | Change password and revoke all active sessions |
+| `POST` | `/auth/forgot-password` | Public | Request a single-use password reset token |
+| `POST` | `/auth/reset-password` | Public | Complete password reset |
+| `POST` | `/auth/verify-email` | Public | Confirm email verification token |
+| `POST` | `/auth/resend-verification` | `ROLE_USER`+ | Re-send email verification |
 
----
+### Multi-Factor Authentication (TOTP)
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/auth/mfa/setup` | `ROLE_USER`+ | Generate pending Base32 secret and `otpauth://` URI |
+| `POST` | `/auth/mfa/enable` | `ROLE_USER`+ | Verify password + 6-digit TOTP; returns 8 recovery codes once |
+| `POST` | `/auth/mfa/verify` | `mfaToken` | Complete login using 6-digit TOTP or a single-use recovery code |
+| `POST` | `/auth/mfa/disable` | `ROLE_USER`+ | Disable MFA (requires password + TOTP/recovery code) |
+| `POST` | `/auth/mfa/recovery-codes/regenerate` | `ROLE_USER`+ | Rotate recovery codes (requires password + TOTP) |
 
-## 🚀 Quick Start (Running Locally)
+### OAuth 2.0, Gateway & User/Admin
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/oauth2/authorize` | `ROLE_USER`+ | Issue authorization code (PKCE `S256` required) |
+| `POST` | `/oauth2/token` | Client | `authorization_code`, `refresh_token`, `client_credentials`, `token-exchange` |
+| `POST` | `/oauth2/introspect` | Confidential Client | RFC 7662 token introspection |
+| `POST` | `/oauth2/revoke` | Confidential Client | RFC 7009 token revocation |
+| `GET` | `/oauth2/userinfo` | `ROLE_USER`+ | OIDC UserInfo claims |
+| `POST` | `/auth/introspect` | Client / `X-Api-Key` | Form or JSON token introspection |
+| `POST` | `/auth/authorize-check` | Client / `X-Api-Key` | Verify token, audience, roles, permissions, and scopes |
+| `GET` | `/auth/verify` | Gateway / `X-Api-Key` | ForwardAuth check returning `X-Auth-*` headers or `401`/`403` |
+| `GET` / `PATCH` | `/user/profile` | `ROLE_USER`+ | Read or update own profile |
+| `DELETE` | `/user/account` | `ROLE_USER`+ | Deactivate own account (requires password) |
+| `GET` / `POST` / `PUT` / `PATCH` / `DELETE` | `/admin/**` | `ROLE_ADMIN` | Users, roles, permissions, clients, `/admin/api-keys`, `/admin/keys/rotate`, audit logs |
 
-### Prerequisites
-- **JDK 17** or higher
-- **Git**
+## Integrating Frontend & Backend Services
 
-### Steps to Run
+### Spring Boot Backend (`application.yml`)
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080
+```
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/Vikas1267/authentication-and-authorization-api.git
-   cd authentication-and-authorization-api
-   ```
+### Node.js / Express Backend (`jose`)
+```js
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-2. **Start the application**:
-   - **Windows (Command Prompt / PowerShell)**:
-     ```powershell
-     .\mvnw.cmd spring-boot:run
-     ```
-   - **Linux / macOS**:
-     ```bash
-     ./mvnw spring-boot:run
-     ```
+const JWKS = createRemoteJWKSet(new URL("http://localhost:8080/.well-known/jwks.json"));
 
-3. **Verify server startup**:
-   The server will start on port `8080`. You can confirm it's running by visiting:
-   ```
-   http://localhost:8080/health
-   ```
+export async function requireAuth(req, res, next) {
+  const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+  if (!token) return res.status(401).json({ error: "Missing token" });
+  const { payload } = await jwtVerify(token, JWKS, {
+    issuer: "http://localhost:8080",
+    algorithms: ["RS256"],
+  });
+  req.user = payload;
+  next();
+}
+```
 
----
+### Nginx Reverse Proxy (`auth_request`)
+```nginx
+location = /_auth_verify {
+    internal;
+    proxy_pass http://auth-api:8080/auth/verify;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header X-Api-Key "ak_live_your_gateway_api_key";
+    proxy_set_header Authorization $http_authorization;
+}
+```
 
-## 📖 Comprehensive Guide: How to Use Swagger UI
+## Production & Deployment Notes
 
-Swagger UI provides a graphical workbench directly in your browser to test every API endpoint without needing external tools like Postman.
+In `prod` profile (`SPRING_PROFILES_ACTIVE=prod`), H2 fallback, H2 console, Swagger UI, and seed accounts are disabled, and startup requires persistent PostgreSQL credentials, RSA/EC PEM keys, and an AES-256 `MFA_ENCRYPTION_KEY`:
 
-### 🌐 Accessing Swagger UI
-Open your browser and navigate to:  
-👉 **[http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)**
+```bash
+# Generate 2048-bit PKCS#8 RSA keypair
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+openssl rsa -pubout -in private.pem -out public.pem
 
----
+# Generate 32-byte Base64 MFA encryption key
+openssl rand -base64 32
+```
 
-### 💡 Detailed Breakdown of API Endpoints
+See [.env.example](.env.example), [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml), and [render.yaml](render.yaml) for container deployment configs.
 
-#### 1️⃣ `POST /auth/login` (User Login)
-* **What it does**: Takes a JSON body containing `username` and `password`. It authenticates your credentials against the database.
-* **What it returns**: A JSON object containing an `accessToken` (valid for 15 minutes) and a `refreshToken` (valid for 7 days).
+## Running Tests
 
-#### 2️⃣ `POST /auth/refresh` (Token Renewal)
-* **What it does**: Takes an existing `refreshToken` in the request body. If the refresh token is valid and not expired, it issues a brand new `accessToken`.
-* **Why use it**: Allows client applications to keep the user logged in without forcing them to re-enter passwords when their short-lived access token expires.
+```powershell
+.\mvnw.cmd test
+```
 
-#### 3️⃣ `POST /auth/logout` (User Logout)
-* **What it does**: Invalidates the authenticated user's session by removing their refresh token from the database.
-* **Requirements**: Requires a valid `Authorization: Bearer <accessToken>` header.
+## Author
 
-#### 4️⃣ `GET /user/profile` (User Profile Data)
-* **What it does**: Returns the authenticated user's profile info.
-* **Requirements**: Accessible by any user with `ROLE_USER` or `ROLE_ADMIN`.
-
-#### 5️⃣ `GET /admin/dashboard` (Admin Panel)
-* **What it does**: Returns admin dashboard data.
-* **Requirements**: Restricted strictly to users with `ROLE_ADMIN` (e.g., `admin`). Access attempts by regular users will be rejected with HTTP 403 Forbidden.
-
----
-
-### 🧪 Step-by-Step Swagger Testing Walkthrough
-
-Follow these 5 simple steps to test the entire authentication & authorization flow:
-
-#### Step 1: Login & Acquire Tokens
-1. In Swagger UI, click to expand **`POST /auth/login`**.
-2. Click the **Try it out** button on the right.
-3. In the **Request body** text area, paste the test credentials:
-   ```json
-   {
-     "username": "admin",
-     "password": "admin"
-   }
-   ```
-4. Click **Execute**.
-5. Scroll down to **Server response (Code 200)**. Copy the `accessToken` string (without quotes):
-   ```json
-   {
-     "accessToken": "eyJhbGciOiJIUzI1Ni...",
-     "refreshToken": "7c8e91f4-..."
-   }
-   ```
-
----
-
-#### Step 2: Authorize Swagger UI with JWT Bearer Token
-1. Scroll to the top right of the Swagger UI page and click the green **Authorize 🔓** button.
-2. In the modal dialog that appears, paste your copied `accessToken` into the **Value** box.
-3. Click **Authorize**, then click **Close**.
-4. You will notice the padlock icons next to secured endpoints change to locked (🔒).
-
----
-
-#### Step 3: Call Protected Endpoints
-1. Expand **`GET /user/profile`** $\rightarrow$ Click **Try it out** $\rightarrow$ Click **Execute**.  
-   - **Response**: `200 OK` with payload `"User profile fetched successfully"`.
-2. Expand **`GET /admin/dashboard`** $\rightarrow$ Click **Try it out** $\rightarrow$ Click **Execute**.  
-   - **Response**: `200 OK` with payload `"Admin dashboard accessed"`.
-
-> 💡 **Try Role Enforcement**: If you log in as `username: "user"` / `password: "user"`, authorize with that token, and call `GET /admin/dashboard`, Spring Security will return **403 Forbidden** because the user lacks `ROLE_ADMIN`!
-
----
-
-#### Step 4: Test Token Refresh Flow
-1. Copy the `refreshToken` you received during login in Step 1.
-2. Expand **`POST /auth/refresh`** $\rightarrow$ Click **Try it out**.
-3. Paste the JSON payload:
-   ```json
-   {
-     "refreshToken": "your_copied_refresh_token_here"
-   }
-   ```
-4. Click **Execute**. You will receive a new `accessToken`!
-
----
-
-#### Step 5: Logout
-1. Expand **`POST /auth/logout`** $\rightarrow$ Click **Try it out** $\rightarrow$ Click **Execute**.
-2. Response: `200 OK` `"Logged out successfully"`.
-3. If you try to use the old `refreshToken` with `/auth/refresh` after logging out, the request will fail because the token was deleted from the database.
-
----
-
-## 👤 Author
-
-**Vikas Indla**  
-Backend Engineer | Spring Boot | REST APIs
+**Vikas Indla**
