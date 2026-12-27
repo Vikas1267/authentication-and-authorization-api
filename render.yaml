@@ -2,6 +2,7 @@ services:
   - type: web
     name: universal-auth-api
     runtime: docker
+    region: singapore
     plan: free
     healthCheckPath: /actuator/health/liveness
     envVars:
