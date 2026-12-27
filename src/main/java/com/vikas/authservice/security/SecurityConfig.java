@@ -36,6 +36,9 @@ public class SecurityConfig {
     @Value("${spring.h2.console.enabled:false}")
     private boolean h2ConsoleEnabled;
 
+    @Value("${springdoc.swagger-ui.enabled:false}")
+    private boolean swaggerUiEnabled;
+
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             RateLimitFilter rateLimitFilter,
@@ -62,6 +65,8 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     auth.requestMatchers(
                             "/health",
+                            "/actuator/health",
+                            "/actuator/health/**",
                             "/.well-known/**",
                             "/auth/register",
                             "/auth/login",
@@ -96,7 +101,10 @@ public class SecurityConfig {
                     } else {
                         headers.frameOptions(frame -> frame.deny());
                         headers.contentSecurityPolicy(
-                                csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'"));
+                                csp -> csp.policyDirectives(
+                                        swaggerUiEnabled
+                                                ? "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+                                                : "default-src 'self'; frame-ancestors 'none'"));
                     }
                 })
                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)

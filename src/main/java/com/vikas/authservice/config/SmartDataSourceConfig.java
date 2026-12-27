@@ -127,7 +127,7 @@ public class SmartDataSourceConfig {
         props.setProperty("connectTimeout", String.valueOf(Math.max(1, connectTimeoutSeconds)));
 
         try (Connection conn = DriverManager.getConnection(target.jdbcUrl(), props)) {
-            return conn.isValid(2);
+            return conn.isValid(Math.max(2, connectTimeoutSeconds));
         } catch (SQLException ex) {
             if (allowAutoCreateDb && "3D000".equals(ex.getSQLState())) {
                 return createPostgresDatabaseIfMissing(target, props, failureReason);
@@ -187,7 +187,8 @@ public class SmartDataSourceConfig {
                 .build();
         ds.setPoolName("AuthPostgresPool");
         ds.setMaximumPoolSize(Math.max(2, pgConfig.getMaxPoolSize()));
-        ds.setMinimumIdle(Math.max(1, pgConfig.getMinIdle()));
+        ds.setMinimumIdle(Math.max(0, pgConfig.getMinIdle()));
+        ds.setMaxLifetime(240_000L);
         return ds;
     }
 
