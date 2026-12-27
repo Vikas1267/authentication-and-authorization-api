@@ -188,6 +188,7 @@ public class SmartDataSourceConfig {
         ds.setPoolName("AuthPostgresPool");
         ds.setMaximumPoolSize(Math.max(2, pgConfig.getMaxPoolSize()));
         ds.setMinimumIdle(Math.max(0, pgConfig.getMinIdle()));
+        ds.setIdleTimeout(120_000L);
         ds.setMaxLifetime(240_000L);
         return ds;
     }

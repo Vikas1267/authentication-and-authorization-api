@@ -6,14 +6,14 @@ COPY .mvn .mvn
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw dependency:go-offline -B
 
 COPY src src
-RUN ./mvnw package -DskipTests -B
+RUN ./mvnw package -DskipTests -B && \
+    java -Djarmode=tools -jar target/*.jar extract --application-filename app.jar --destination /app/extracted
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup && apk add --no-cache wget
-COPY --from=builder /app/target/*.jar app.jar
-RUN chown appuser:appgroup app.jar
+COPY --from=builder --chown=appuser:appgroup /app/extracted ./
 
 USER appuser
 EXPOSE 8080

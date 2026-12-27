@@ -1,9 +1,11 @@
 package com.vikas.authservice.controller;
 
+import com.vikas.authservice.config.AuthProperties;
 import com.vikas.authservice.config.SmartDataSourceConfig;
 import com.vikas.authservice.security.JwkKeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,15 +23,53 @@ public class HealthController {
     private final JdbcTemplate jdbcTemplate;
     private final JwkKeyService jwkKeyService;
     private final SmartDataSourceConfig smartDataSourceConfig;
+    private final AuthProperties authProperties;
+    private final boolean swaggerUiEnabled;
 
     public HealthController(
             JdbcTemplate jdbcTemplate,
             JwkKeyService jwkKeyService,
-            SmartDataSourceConfig smartDataSourceConfig
+            SmartDataSourceConfig smartDataSourceConfig,
+            AuthProperties authProperties,
+            @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerUiEnabled
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.jwkKeyService = jwkKeyService;
         this.smartDataSourceConfig = smartDataSourceConfig;
+        this.authProperties = authProperties;
+        this.swaggerUiEnabled = swaggerUiEnabled;
+    }
+
+    @GetMapping("/")
+    @Operation(summary = "Service overview and discovery links")
+    public ResponseEntity<Map<String, Object>> index() {
+        String baseUrl = authProperties.getJwt().getIssuer();
+        if (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+
+        Map<String, String> endpoints = new LinkedHashMap<>();
+        endpoints.put("health", baseUrl + "/health");
+        endpoints.put("liveness", baseUrl + "/actuator/health/liveness");
+        endpoints.put("openidConfiguration", baseUrl + "/.well-known/openid-configuration");
+        endpoints.put("jwks", baseUrl + "/.well-known/jwks.json");
+        if (swaggerUiEnabled) {
+            endpoints.put("swaggerUi", baseUrl + "/swagger-ui/index.html");
+        }
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("service", "Universal Authentication & Authorization API");
+        body.put("version", "2.0");
+        body.put("status", "UP");
+        body.put("issuer", authProperties.getJwt().getIssuer());
+        body.put("endpoints", endpoints);
+        return ResponseEntity.ok(body);
+    }
+
+    @GetMapping("/favicon.ico")
+    @Operation(hidden = true)
+    public ResponseEntity<Void> favicon() {
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/health")

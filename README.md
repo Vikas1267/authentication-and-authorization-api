@@ -1,43 +1,83 @@
 # Authentication & Authorization API
 
-Centralized authentication and authorization microservice built with Spring Boot 3.5, Spring Security 6.5, PostgreSQL, and asymmetric JWTs (`RS256`, `PS256`, or `ES384`).
+Centralized authentication and authorization service built with Spring Boot 3.5, Spring Security 6.5, PostgreSQL, and asymmetric JWTs (`RS256`, `PS256`, or `ES384`).
 
-Built to sit between any frontend (React, Next.js, Vue, mobile apps) and any backend or API gateway (Spring Boot, Node.js, Python, Go, Nginx, Traefik), supporting both offline JWKS signature verification and online token introspection / policy checks.
+Designed to sit between **any frontend** (React, Next.js, Vue, Angular, mobile apps) and **any backend or API gateway** (Spring Boot, Node.js, Python, Go, Nginx, Traefik). Backends can verify tokens offline using public JWKS keys or call online policy/introspection endpoints.
 
-## Tech Stack
+---
 
-- **Java 17+** / **Spring Boot 3.5.9** / **Spring Security 6.5**
-- **PostgreSQL** (with automatic in-memory **H2** fallback in PostgreSQL compatibility mode when cloned locally without Postgres)
-- **Nimbus JOSE + JWT** (`RS256` / `PS256` / `ES384`, JWKS discovery, key rotation)
-- **Bucket4j + Caffeine** (bounded token-bucket rate limiting and token-state caching)
-- **Spring Mail** (async email verification and password reset delivery when SMTP is configured)
-- **Springdoc OpenAPI 3** (Swagger UI)
+## Live Deployment (Free Tier: Render + Neon)
+
+| Link | URL | What it does |
+|---|---|---|
+| **Interactive Swagger UI** | https://universal-auth-api-rhm4.onrender.com/swagger-ui/index.html | Test every endpoint directly in your browser |
+| **API Overview** | https://universal-auth-api-rhm4.onrender.com/ | Service metadata and discovery URLs |
+| **Health Check** | https://universal-auth-api-rhm4.onrender.com/health | App, PostgreSQL (`POSTGRESQL`), and signing key status |
+| **OIDC Discovery** | https://universal-auth-api-rhm4.onrender.com/.well-known/openid-configuration | Standard OpenID / OAuth 2.0 metadata |
+| **Public JWKS Keys** | https://universal-auth-api-rhm4.onrender.com/.well-known/jwks.json | Public RSA keys for backend JWT verification |
+
+> **First-load note:** This demo runs on Render's Free tier (`0.15` CPU / `512 MB` RAM) backed by Neon Serverless PostgreSQL (`ap-southeast-1`). If nobody has used the API for 15 minutes, Render puts the container to sleep — the first request wakes it up, and warm requests respond in ~150 ms. See [Keeping the Live API Warm (24/7 Free)](#keeping-the-live-api-warm-247-free) below to avoid sleep delays on all devices.
+
+---
+
+## How to Use Swagger UI (Step-by-Step for Beginners)
+
+Demo dev accounts are disabled in production, so start by creating your own user:
+
+1. **Open Swagger UI**
+   Go to https://universal-auth-api-rhm4.onrender.com/swagger-ui/index.html.
+
+2. **Register a new user (`POST /auth/register`)**
+   - Scroll to **Authentication & Sessions** and click **`POST /auth/register`**.
+   - Click **`Try it out`**.
+   - Edit the request body (passwords need at least 8 characters with uppercase, lowercase, a number, and a special character):
+     ```json
+     {
+       "username": "vikas_demo",
+       "email": "vikas.demo@example.com",
+       "password": "Strong@Password1",
+       "fullName": "Vikas Indla"
+     }
+     ```
+   - Click **`Execute`**. You will get **`201 Created`**.
+
+3. **Log in to get your JWT token (`POST /auth/login`)**
+   - Click **`POST /auth/login`** -> **`Try it out`**.
+   - Send:
+     ```json
+     {
+       "usernameOrEmail": "vikas_demo",
+       "password": "Strong@Password1"
+     }
+     ```
+   - Click **`Execute`** -> **`200 OK`**.
+   - In the response JSON under `data`, copy the value of **`accessToken`** (keep **`refreshToken`** too if you want to test `/auth/refresh` later).
+
+4. **Paste your token into Swagger's `Authorize` button**
+   - Scroll to the top right of the Swagger page and click **`Authorize`**.
+   - Under **`BearerAuthentication (http, Bearer)`**, paste **only your raw `accessToken`** into the `Value` box (do not type `Bearer` — Swagger adds it automatically).
+   - Click **`Authorize`**, then click **`Close`**.
+
+5. **Call protected endpoints**
+   - Open **`GET /auth/me`** (or **`GET /user/profile`**) -> click **`Try it out`** -> **`Execute`**.
+   - You will get **`200 OK`** with your profile, assigned role (`ROLE_USER`), and permissions (`profile:read`, `profile:write`, `sessions:manage`).
+   - From here you can also test **`GET /auth/sessions`**, **`POST /auth/refresh`**, **`POST /auth/mfa/setup`** (authenticator app 2FA), **`POST /auth/logout`**, or **`POST /auth/logout-all`**.
+
+---
 
 ## Core Features
 
-- **User Auth & Session Lifecycle**: Registration, username/email login, strong password rules, per-account lockout, multi-device refresh sessions, refresh token rotation with reuse family revocation, immediate access-token `jti` revocation on logout, `logout-all` via `tokenVersion`, and self-service deactivation (`DELETE /user/account`).
-- **Two-Step TOTP MFA**: RFC 6238 6-digit authenticator app enrollment (`otpauth://` URI), AES-256-GCM encrypted secrets at rest, time-step replay prevention, pre-auth `mfa_challenge` token isolation, and SHA-256 hashed single-use recovery codes.
-- **OAuth 2.0 & OIDC**: Discovery metadata (`/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server`), public key distribution (`/.well-known/jwks.json`), Authorization Code + mandatory PKCE (`S256`), Client Credentials (`client_credentials`), RFC 8693 Token Exchange (delegated `act` claim with strict scope downscoping), RFC 7662 Introspection, and RFC 7009 Revocation.
+- **User Auth & Session Lifecycle**: Registration, username/email login, strong password rules, brute-force account lockout, multi-device refresh sessions, refresh token rotation with reuse family revocation, immediate access-token `jti` revocation on logout, `logout-all` via `tokenVersion`, and self-service deactivation (`DELETE /user/account`).
+- **Two-Step TOTP MFA**: RFC 6238 6-digit authenticator app enrollment (`otpauth://` URI), AES-256-GCM encrypted secrets at rest, time-step replay protection, pre-auth `mfa_challenge` token isolation, and SHA-256 hashed single-use recovery codes.
+- **OAuth 2.0 & OIDC**: Discovery metadata (`/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server`), public key distribution (`/.well-known/jwks.json`), Authorization Code + mandatory PKCE (`S256`), Client Credentials (`client_credentials`), RFC 8693 Token Exchange (delegated `act` claim with scope downscoping), RFC 7662 Introspection, and RFC 7009 Revocation.
 - **Gateway & Polyglot Backend Support**:
   - Offline verification via `GET /.well-known/jwks.json`
-  - Online policy evaluation via `POST /auth/authorize-check`
+  - Online policy check via `POST /auth/authorize-check`
   - Reverse-proxy ForwardAuth via `GET /auth/verify` (returns `X-Auth-User-Id`, `X-Auth-Username`, `X-Auth-Roles`, `X-Auth-Permissions`)
   - Scoped backend API keys (`X-Api-Key`) alongside HTTP Basic client credentials
-- **RBAC & Governance**: Hierarchical roles (`ROLE_ADMIN > ROLE_MODERATOR > ROLE_USER`), granular permission authorities, admin user/role/client/API-key endpoints, zero-downtime key rotation, and security audit logging.
+- **RBAC & Governance**: Hierarchical roles (`ROLE_ADMIN > ROLE_MODERATOR > ROLE_USER`), granular permission authorities, admin user/role/client/API-key endpoints, zero-downtime key rotation, and security audit logs.
 
-## Project Structure
-
-```text
-src/main/java/com/vikas/authservice/
-├── config/       # Properties, DataSource auto-fallback, async executor, seed data, OpenAPI
-├── controller/   # Auth, AccountRecovery, Mfa, OAuth2, Gateway, WellKnown, User, Admin, Health
-├── dto/          # Validated request/response models and ApiResponse envelope
-├── entity/       # User, Role, Permission, RefreshToken, RevokedToken, VerificationToken, MfaRecoveryCode, ServiceClient, AuthorizationCode, ApiKey, AuditLog
-├── exception/    # Typed HTTP exceptions and GlobalExceptionHandler
-├── repository/   # Spring Data JPA repositories and scalar auth-state projections
-├── security/     # Filter chain, JWT & JWK key strategies, Bucket4j limiter, CORS, cookies, AES-GCM
-└── service/      # Auth, MFA/TOTP, OAuth2 grant handlers, introspection, caching, audit, mail
-```
+---
 
 ## Running Locally
 
@@ -48,15 +88,16 @@ src/main/java/com/vikas/authservice/
 ```
 
 On startup (`dev` profile by default):
-1. `SmartDataSourceConfig` tries connecting to PostgreSQL at `jdbc:postgresql://localhost:5432/authdb` with username `root` and password `root` (and creates `authdb` if it does not exist).
-2. If PostgreSQL is not installed or unavailable, it automatically falls back to an embedded H2 database (`MODE=PostgreSQL`), so anyone cloning the repo can run it immediately.
+1. `SmartDataSourceConfig` tries connecting to PostgreSQL at `jdbc:postgresql://localhost:5432/authdb` with username `root` and password `root` (and creates `authdb` automatically if it doesn't exist yet).
+2. If PostgreSQL is not running locally, the app falls back to an embedded in-memory H2 database (`MODE=PostgreSQL`), so anyone cloning the repo can run it immediately with zero database setup.
 
-Useful local URLs:
-- Health & active DB engine: `http://localhost:8080/health`
-- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
-- OIDC Discovery: `http://localhost:8080/.well-known/openid-configuration`
-- Public JWKS: `http://localhost:8080/.well-known/jwks.json`
-- H2 Console (dev): `http://localhost:8080/h2-console`
+Local URLs:
+- Service overview: http://localhost:8080/
+- Health & active DB engine: http://localhost:8080/health
+- Swagger UI: http://localhost:8080/swagger-ui/index.html
+- OIDC Discovery: http://localhost:8080/.well-known/openid-configuration
+- Public JWKS: http://localhost:8080/.well-known/jwks.json
+- H2 Console (dev only): http://localhost:8080/h2-console
 
 ### Option 2: Docker Compose (App + PostgreSQL)
 
@@ -74,13 +115,80 @@ docker compose up -d --build
 | Client | `demo-spa` | - | Public PKCE client (`http://localhost:3000/callback`, `http://localhost:5173/callback`) |
 | Client | `demo-backend` | `backend-dev-secret-change-me` | Confidential client (`authorization_code`, `refresh_token`, `client_credentials`, `token-exchange`) |
 
-## API Endpoints
+---
+
+## Connecting Your Frontend & Backend
+
+### 1. Frontend (React / Next.js / Vue / Mobile)
+- Add your frontend's exact origin (for example `https://my-app.vercel.app`) to `CORS_ALLOWED_ORIGINS` in Render **Environment** (`http://localhost:3000`, `http://localhost:5173`, and `http://localhost:4200` can be listed comma-separated).
+- **JSON Bearer mode (works on every browser & mobile app out of the box)**:
+  Call `POST /auth/login` -> read `data.accessToken` & `data.refreshToken` -> send `Authorization: Bearer <accessToken>` to your backend -> refresh with `POST /auth/refresh`.
+- **HttpOnly Cookie mode (optional for SPAs)**:
+  Send header `X-Token-Transport: cookie` on `/auth/login` and `/auth/refresh`. If your frontend and auth API are on different domains (e.g. `vercel.app` -> `onrender.com`), set `AUTH_COOKIES_SAME_SITE=None` and keep `AUTH_COOKIES_SECURE=true`.
+
+### 2. Spring Boot Resource Server (`application.yml`)
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://universal-auth-api-rhm4.onrender.com
+```
+
+### 3. Node.js / Express Backend (`jose`)
+```js
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const ISSUER = "https://universal-auth-api-rhm4.onrender.com";
+const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
+
+export async function requireAuth(req, res, next) {
+  const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+  if (!token) return res.status(401).json({ error: "Missing token" });
+
+  const { payload } = await jwtVerify(token, JWKS, {
+    issuer: ISSUER,
+    algorithms: ["RS256"],
+  });
+  req.user = payload;
+  next();
+}
+```
+
+### 4. Nginx Reverse Proxy (`auth_request`)
+```nginx
+location = /_auth_verify {
+    internal;
+    proxy_pass https://universal-auth-api-rhm4.onrender.com/auth/verify;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header X-Api-Key "ak_live_your_gateway_api_key";
+    proxy_set_header Authorization $http_authorization;
+}
+```
+
+---
+
+## Keeping the Live API Warm (24/7 Free)
+
+Render Free gives **750 free instance hours/month** per workspace (a 31-day month is 744 hours), and spins down free containers after 15 minutes with zero traffic. To keep warm ~150 ms responses on all devices without cold starts:
+
+1. Create a free monitor on **UptimeRobot** (5-minute interval) or **cron-job.org** (5–10 minute interval).
+2. Point an HTTP `GET` check to:
+   `https://universal-auth-api-rhm4.onrender.com/actuator/health/liveness`
+3. Ping **`/actuator/health/liveness`** rather than `/health` — it checks JVM/web liveness without querying PostgreSQL, keeping Render warm while allowing Neon Serverless Postgres to scale to zero when idle so you stay well within Neon's 100 CU-hours/month free tier. *(Make sure no other Render services in your workspace are active at the same time so you stay inside 750 hours/month.)*
+
+---
+
+## API Endpoints Reference
 
 ### Discovery & Health
 | Method | Path | Auth | Description |
 |---|---|---|---|
+| `GET` | `/` | Public | Service metadata and discovery URLs |
 | `GET` | `/health` | Public | Database connectivity, `databaseEngine`, and JWK key readiness |
-| `GET` | `/actuator/health/liveness` | Public | Container liveness probe |
+| `GET` | `/actuator/health/liveness` | Public | Lightweight container liveness probe (no DB query) |
 | `GET` | `/.well-known/jwks.json` | Public | Public asymmetric signing keys |
 | `GET` | `/.well-known/openid-configuration` | Public | OIDC discovery document |
 | `GET` | `/.well-known/oauth-authorization-server` | Public | OAuth 2.0 server metadata |
@@ -125,51 +233,27 @@ docker compose up -d --build
 | `DELETE` | `/user/account` | `ROLE_USER`+ | Deactivate own account (requires password) |
 | `GET` / `POST` / `PUT` / `PATCH` / `DELETE` | `/admin/**` | `ROLE_ADMIN` | Users, roles, permissions, clients, `/admin/api-keys`, `/admin/keys/rotate`, audit logs |
 
-## Integrating Frontend & Backend Services
+---
 
-### Spring Boot Backend (`application.yml`)
-```yaml
-spring:
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:8080
+## Project Structure
+
+```text
+src/main/java/com/vikas/authservice/
+├── config/       # Properties, DataSource auto-fallback, async executor, seed data, OpenAPI
+├── controller/   # Auth, AccountRecovery, Mfa, OAuth2, Gateway, WellKnown, User, Admin, Health
+├── dto/          # Validated request/response models and ApiResponse envelope
+├── entity/       # User, Role, Permission, RefreshToken, RevokedToken, VerificationToken, MfaRecoveryCode, ServiceClient, AuthorizationCode, ApiKey, AuditLog
+├── exception/    # Typed HTTP exceptions and GlobalExceptionHandler
+├── repository/   # Spring Data JPA repositories and scalar auth-state projections
+├── security/     # Filter chain, JWT & JWK key strategies, Bucket4j limiter, CORS, cookies, AES-GCM
+└── service/      # Auth, MFA/TOTP, OAuth2 grant handlers, introspection, caching, audit, mail
 ```
 
-### Node.js / Express Backend (`jose`)
-```js
-import { createRemoteJWKSet, jwtVerify } from "jose";
+---
 
-const JWKS = createRemoteJWKSet(new URL("http://localhost:8080/.well-known/jwks.json"));
+## Production Configuration & Tests
 
-export async function requireAuth(req, res, next) {
-  const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
-  if (!token) return res.status(401).json({ error: "Missing token" });
-  const { payload } = await jwtVerify(token, JWKS, {
-    issuer: "http://localhost:8080",
-    algorithms: ["RS256"],
-  });
-  req.user = payload;
-  next();
-}
-```
-
-### Nginx Reverse Proxy (`auth_request`)
-```nginx
-location = /_auth_verify {
-    internal;
-    proxy_pass http://auth-api:8080/auth/verify;
-    proxy_pass_request_body off;
-    proxy_set_header Content-Length "";
-    proxy_set_header X-Api-Key "ak_live_your_gateway_api_key";
-    proxy_set_header Authorization $http_authorization;
-}
-```
-
-## Production & Deployment Notes
-
-In `prod` profile (`SPRING_PROFILES_ACTIVE=prod`), H2 fallback, H2 console, Swagger UI, and seed accounts are disabled, and startup requires persistent PostgreSQL credentials, RSA/EC PEM keys, and an AES-256 `MFA_ENCRYPTION_KEY`:
+In `prod` profile (`SPRING_PROFILES_ACTIVE=prod`), H2 fallback, H2 console, and seed accounts are disabled, and startup requires persistent PostgreSQL credentials, RSA/EC PEM keys, and an AES-256 `MFA_ENCRYPTION_KEY`:
 
 ```bash
 # Generate 2048-bit PKCS#8 RSA keypair
@@ -180,9 +264,9 @@ openssl rsa -pubout -in private.pem -out public.pem
 openssl rand -base64 32
 ```
 
-See [.env.example](.env.example), [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml), and [render.yaml](render.yaml) for container deployment configs.
+Deployment files: [.env.example](.env.example), [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml), and [render.yaml](render.yaml).
 
-## Running Tests
+Run the test suite locally:
 
 ```powershell
 .\mvnw.cmd test

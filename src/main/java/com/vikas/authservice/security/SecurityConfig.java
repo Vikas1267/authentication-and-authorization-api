@@ -64,6 +64,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     auth.requestMatchers(
+                            "/",
+                            "/favicon.ico",
                             "/health",
                             "/actuator/health",
                             "/actuator/health/**",

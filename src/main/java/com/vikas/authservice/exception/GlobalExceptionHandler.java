@@ -17,6 +17,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -111,6 +112,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
                 .body(ApiResponse.error("Unsupported Content-Type", "UNSUPPORTED_MEDIA_TYPE",
                         request.getRequestURI()));
+    }
+
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientAbort(AsyncRequestNotUsableException ex, HttpServletRequest request) {
+        // Ignore broken pipes when a browser or proxy closes the socket before the response finishes.
+        log.debug("Client closed connection early at path={}: {}", request.getRequestURI(), ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

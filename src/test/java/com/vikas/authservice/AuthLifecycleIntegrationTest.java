@@ -47,6 +47,14 @@ class AuthLifecycleIntegrationTest {
 
     @Test
     void healthEndpointReportsDatabaseAndKeysReady() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.endpoints.jwks").exists());
+
+        mockMvc.perform(get("/favicon.ico"))
+                .andExpect(status().isNoContent());
+
         mockMvc.perform(get("/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
