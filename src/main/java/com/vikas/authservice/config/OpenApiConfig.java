@@ -1,7 +1,6 @@
 package com.vikas.authservice.config;
 
 import io.swagger.v3.oas.models.Components;
-import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
@@ -60,9 +59,6 @@ public class OpenApiConfig {
                                                 .version("2.0")
                                                 .description(quickStart)
                                                 .contact(new Contact().name("Vikas Indla")))
-                                .externalDocs(new ExternalDocumentation()
-                                                .description("Open Step-by-Step Interactive Guide (/how-to-use.html)")
-                                                .url("/how-to-use.html"))
                                 .tags(new ArrayList<>(ORDERED_TAGS))
                                 .addSecurityItem(new SecurityRequirement().addList("BearerAuthentication"))
                                 .components(new Components()

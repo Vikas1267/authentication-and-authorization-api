@@ -210,7 +210,10 @@
   }
 
   .swagger-ui .opblock-tag small {
-    padding: 4px 0;
+    flex: 1 1 100%;
+    width: 100%;
+    margin: 0;
+    padding: 4px 0 0;
     font-size: 12px;
     line-height: 1.4;
   }
@@ -247,6 +250,19 @@
     overflow-x: auto;
     white-space: pre-wrap;
     word-break: break-word;
+  }
+
+  .swagger-ui .model-box,
+  .swagger-ui section.models .model-container {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .swagger-ui .json-schema-2020-12-accordion {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
   }
 
   .swagger-ui .dialog-ux .modal-ux {
