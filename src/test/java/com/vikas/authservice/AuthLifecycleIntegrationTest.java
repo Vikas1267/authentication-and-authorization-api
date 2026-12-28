@@ -52,6 +52,10 @@ class AuthLifecycleIntegrationTest {
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.endpoints.jwks").exists());
 
+        mockMvc.perform(get("/").header("Accept", "text/html,application/xhtml+xml"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/swagger-ui/index.html"));
+
         mockMvc.perform(get("/favicon.ico"))
                 .andExpect(status().isNoContent());
 

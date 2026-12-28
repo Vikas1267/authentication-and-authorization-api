@@ -6,12 +6,16 @@ import com.vikas.authservice.security.JwkKeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,7 +35,7 @@ public class HealthController {
             JwkKeyService jwkKeyService,
             SmartDataSourceConfig smartDataSourceConfig,
             AuthProperties authProperties,
-            @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerUiEnabled
+            @Value("${springdoc.swagger-ui.enabled:true}") boolean swaggerUiEnabled
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.jwkKeyService = jwkKeyService;
@@ -41,8 +45,16 @@ public class HealthController {
     }
 
     @GetMapping("/")
-    @Operation(summary = "Service overview and discovery links")
-    public ResponseEntity<Map<String, Object>> index() {
+    @Operation(summary = "Service overview and discovery links (redirects browsers to Swagger UI when enabled)")
+    public ResponseEntity<?> index(
+            @RequestHeader(value = HttpHeaders.ACCEPT, required = false) String acceptHeader
+    ) {
+        if (swaggerUiEnabled && acceptHeader != null && acceptHeader.contains("text/html")) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create("/swagger-ui/index.html"))
+                    .build();
+        }
+
         String baseUrl = authProperties.getJwt().getIssuer();
         if (baseUrl.endsWith("/")) {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
@@ -63,7 +75,9 @@ public class HealthController {
         body.put("status", "UP");
         body.put("issuer", authProperties.getJwt().getIssuer());
         body.put("endpoints", endpoints);
-        return ResponseEntity.ok(body);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body);
     }
 
     @GetMapping("/favicon.ico")
