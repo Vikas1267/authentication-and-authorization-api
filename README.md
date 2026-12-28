@@ -10,7 +10,7 @@ Designed to sit between **any frontend** (React, Next.js, Vue, Angular, mobile a
 
 ## Live Deployment (24/7 HTTPS Always-Free: Oracle Cloud Mumbai)
 
-Opening the IP in a browser automatically upgrades to **HTTPS** (Let's Encrypt TLS via Caddy) and opens Swagger UI with a built-in **`? How to Use / Test`** guide button:
+Opening the IP in a browser automatically upgrades to **HTTPS** (Let's Encrypt TLS via Caddy) and opens Swagger UI with a **`How to Test`** button beside **`Authorize`**:
 
 | Link | URL | What it does |
 |---|---|---|
@@ -27,7 +27,7 @@ Opening the IP in a browser automatically upgrades to **HTTPS** (Let's Encrypt T
 
 ## How to Use Swagger UI (Step-by-Step for Beginners)
 
-Demo dev accounts are disabled in production, so start by creating your own user (you can also click **`? How to Use / Test`** at the top of Swagger UI or open https://137.23.45.89/how-to-use.html):
+Demo dev accounts are disabled in production, so start by creating your own user (you can also click **`How to Test`** next to **`Authorize`** in Swagger UI or open https://137.23.45.89/how-to-use.html):
 
 1. **Open Swagger UI**
    Go to https://137.23.45.89/ (it opens Swagger UI automatically) or https://137.23.45.89/swagger-ui/index.html.
@@ -85,7 +85,7 @@ Demo dev accounts are disabled in production, so start by creating your own user
 
 ## Running Locally
 
-### Option 1: Zero-Config Run (Maven Wrapper)
+### Option 1: Local Run (Maven Wrapper)
 
 ```powershell
 .\mvnw.cmd spring-boot:run
@@ -124,7 +124,8 @@ docker compose up -d --build
 ## Connecting Your Frontend & Backend
 
 ### 1. Frontend (React / Next.js / Vue / Mobile)
-- Add your frontend's exact origin (for example `https://my-app.vercel.app`) to `CORS_ALLOWED_ORIGINS` in `/opt/auth-api/.env` on the server (`http://localhost:3000`, `http://localhost:5173`, and `http://localhost:4200` are already included) and run `sudo docker compose up -d`.
+- Add your frontend's origin or pattern (for example `https://my-app.vercel.app` or `https://*.vercel.app`) to `CORS_ALLOWED_ORIGINS` in `/opt/auth-api/.env` on the server (`http://localhost:*` and `http://127.0.0.1:*` work locally by default) and run `sudo docker compose up -d`.
+- To provision an initial production admin automatically without enabling demo seed accounts, set `ADMIN_BOOTSTRAP_USERNAME`, `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` in `.env`.
 - **JSON Bearer mode (works on every browser & mobile app out of the box)**:
   Call `POST /auth/login` -> read `data.accessToken` & `data.refreshToken` -> send `Authorization: Bearer <accessToken>` to your backend -> refresh with `POST /auth/refresh`.
 - **HttpOnly Cookie mode (optional for SPAs)**:

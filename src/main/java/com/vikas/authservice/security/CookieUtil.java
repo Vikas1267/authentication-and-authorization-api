@@ -65,7 +65,7 @@ public class CookieUtil {
     public void verifyCookieOriginIfBrowser(HttpServletRequest request) {
         String origin = request.getHeader("Origin");
         if (origin != null && !origin.isBlank()) {
-            if ("null".equalsIgnoreCase(origin) || !authProperties.getCors().getAllowedOrigins().contains(origin)) {
+            if (!CorsOriginMatcher.isOriginAllowed(authProperties.getCors().getAllowedOrigins(), origin)) {
                 throw new ForbiddenException("Origin not permitted for cookie-based request");
             }
             return;
@@ -75,7 +75,8 @@ public class CookieUtil {
             try {
                 URI uri = URI.create(referer);
                 String refererOrigin = uri.getScheme() + "://" + uri.getAuthority();
-                if (!authProperties.getCors().getAllowedOrigins().contains(refererOrigin)) {
+                if (uri.getScheme() == null || uri.getAuthority() == null
+                        || !CorsOriginMatcher.isOriginAllowed(authProperties.getCors().getAllowedOrigins(), refererOrigin)) {
                     throw new ForbiddenException("Referer origin not permitted for cookie-based request");
                 }
             } catch (IllegalArgumentException e) {

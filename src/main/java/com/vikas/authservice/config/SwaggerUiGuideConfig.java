@@ -18,8 +18,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Adds our local How-to-Use stylesheet and script into Swagger UI without inline scripts
- * so Content-Security-Policy remains strict ("default-src 'self'").
+ * Injects the mobile viewport meta tag and local guide stylesheet/script into Swagger UI
+ * without inline scripts so Content-Security-Policy remains strict ("default-src 'self'").
  */
 @Configuration
 @ConditionalOnProperty(name = "springdoc.swagger-ui.enabled", havingValue = "true", matchIfMissing = true)
@@ -50,6 +50,14 @@ public class SwaggerUiGuideConfig {
                         || (request.getRequestURI() != null && request.getRequestURI().endsWith("/swagger-ui/index.html"));
                 if (isIndex) {
                     String html = new String(transformed.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                    boolean updated = false;
+                    if (!html.contains("name=\"viewport\"") && !html.contains("name='viewport'")) {
+                        html = html.replace(
+                                "<head>",
+                                "<head>\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />"
+                        );
+                        updated = true;
+                    }
                     if (!html.contains("/swagger-guide.js")) {
                         html = html.replace(
                                 "</body>",
@@ -57,6 +65,9 @@ public class SwaggerUiGuideConfig {
                                         + "  <script src=\"/swagger-guide.js\" defer></script>\n"
                                         + "</body>"
                         );
+                        updated = true;
+                    }
+                    if (updated) {
                         return new TransformedResource(transformed, html.getBytes(StandardCharsets.UTF_8));
                     }
                 }

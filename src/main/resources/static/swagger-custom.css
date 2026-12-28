@@ -1,57 +1,26 @@
-.auth-guide-topbar-btn,
 .auth-guide-inline-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 7px 14px;
-  border-radius: 6px;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid #0ea5e9;
-  background: #0284c7;
-  color: #ffffff;
-  text-decoration: none;
-  transition: background 0.15s ease, transform 0.1s ease;
-}
-
-.auth-guide-topbar-btn:hover,
-.auth-guide-inline-btn:hover {
-  background: #0369a1;
-}
-
-.auth-guide-topbar-btn {
-  margin-left: 12px;
-  white-space: nowrap;
-}
-
-.auth-guide-inline-btn {
-  margin-right: 10px;
-}
-
-.auth-guide-banner {
-  margin: 14px auto 4px;
-  max-width: 1460px;
-  padding: 12px 18px;
-  border-radius: 8px;
-  border: 1px solid #bae6fd;
-  background: #f0f9ff;
-  color: #0c4a6e;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  padding: 5px 16px;
+  border-radius: 4px;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  border: 2px solid #4990e2;
+  background: #ffffff;
+  color: #4990e2;
+  text-decoration: none;
+  margin-right: 10px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.auth-guide-banner-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.auth-guide-inline-btn:hover {
+  background: #4990e2;
+  color: #ffffff;
 }
 
 .auth-guide-secondary-btn {
@@ -157,4 +126,151 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 14px;
+}
+
+.auth-guide-footer .auth-guide-inline-btn {
+  margin-right: 0;
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+/* Mobile responsiveness for Swagger UI (requires viewport meta tag injected in index.html) */
+@media (max-width: 768px) {
+  html,
+  body,
+  .swagger-ui {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .swagger-ui .topbar .topbar-wrapper {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .swagger-ui .topbar .download-url-wrapper {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .swagger-ui .topbar .download-url-wrapper input[type="text"] {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .swagger-ui .wrapper {
+    padding: 0 12px;
+  }
+
+  .swagger-ui .info {
+    margin: 16px 0;
+  }
+
+  .swagger-ui .info .title {
+    font-size: 22px;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .swagger-ui .info .title small {
+    display: inline-block;
+    margin-top: 6px;
+    margin-left: 0;
+  }
+
+  .swagger-ui .scheme-container {
+    padding: 14px 12px;
+  }
+
+  .swagger-ui .scheme-container .schemes {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .swagger-ui .auth-wrapper {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .auth-guide-inline-btn {
+    margin-right: 0;
+  }
+
+  .swagger-ui .opblock-tag {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 18px;
+    padding: 10px 6px;
+  }
+
+  .swagger-ui .opblock-tag small {
+    padding: 4px 0;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .swagger-ui .opblock .opblock-summary {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .swagger-ui .opblock .opblock-summary-path {
+    max-width: 100%;
+    font-size: 13px;
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  .swagger-ui .opblock .opblock-summary-description {
+    width: 100%;
+    padding-left: 0;
+    font-size: 12px;
+  }
+
+  .swagger-ui table.parameters,
+  .swagger-ui table.responses-table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .swagger-ui pre.microlight,
+  .swagger-ui .highlight-code {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .swagger-ui .dialog-ux .modal-ux {
+    width: calc(100% - 20px);
+    min-width: 0;
+  }
+
+  .auth-guide-backdrop {
+    padding: 10px;
+  }
+
+  .auth-guide-modal {
+    max-height: 92vh;
+  }
+
+  .auth-guide-modal-header {
+    padding: 14px 16px;
+  }
+
+  .auth-guide-modal-header h2 {
+    font-size: 17px;
+  }
+
+  .auth-guide-modal-body {
+    padding: 14px 16px 18px;
+  }
 }

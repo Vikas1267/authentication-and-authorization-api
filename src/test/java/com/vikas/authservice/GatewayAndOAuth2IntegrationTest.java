@@ -84,7 +84,7 @@ class GatewayAndOAuth2IntegrationTest {
 
         String m2mToken = objectMapper.readTree(res.getResponse().getContentAsString()).get("access_token").asText();
 
-        // M2M service token must NOT access user or admin endpoints
+        // M2M service token must not access user or admin endpoints
         mockMvc.perform(get("/user/profile")
                         .header("Authorization", "Bearer " + m2mToken))
                 .andExpect(status().isForbidden());
@@ -155,7 +155,7 @@ class GatewayAndOAuth2IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.preferred_username").value("user"));
 
-        // Replaying the same authorization code fails and revokes the issued refresh family!
+        // Replaying the same authorization code fails and revokes the issued refresh family
         mockMvc.perform(post("/oauth2/token")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("grant_type", "authorization_code")

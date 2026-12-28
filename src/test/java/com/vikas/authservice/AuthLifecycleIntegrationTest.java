@@ -77,7 +77,19 @@ class AuthLifecycleIntegrationTest {
 
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"viewport\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/swagger-custom.css")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/swagger-guide.js")));
+
+        mockMvc.perform(get("/swagger-guide.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("How to Test")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("auth-guide-banner"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("auth-guide-topbar-btn"))));
+
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("externalDocs"))));
 
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
@@ -156,7 +168,7 @@ class AuthLifecycleIntegrationTest {
                 .at("/data/refreshToken").asText();
         assertThat(secondRefresh).isNotEqualTo(firstRefresh);
 
-        // Replaying the already-rotated firstRefresh triggers reuse detection and revokes the family!
+        // Replaying the already-rotated firstRefresh triggers reuse detection and revokes the family
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + firstRefresh + "\"}"))
@@ -239,7 +251,7 @@ class AuthLifecycleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Clear-Site-Data", "\"cookies\", \"storage\""));
 
-        // Access token 1 is immediately denied via jti denylist!
+        // Access token 1 is denied immediately via the jti denylist
         mockMvc.perform(get("/auth/me")
                         .header("Authorization", "Bearer " + access1))
                 .andExpect(status().isUnauthorized());

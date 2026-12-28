@@ -15,6 +15,7 @@ public class AuthProperties {
     private Cors cors = new Cors();
     private RateLimit rateLimit = new RateLimit();
     private Seed seed = new Seed();
+    private BootstrapAdmin bootstrapAdmin = new BootstrapAdmin();
 
     public Datasource getDatasource() { return datasource; }
     public void setDatasource(Datasource datasource) { this.datasource = datasource; }
@@ -36,6 +37,9 @@ public class AuthProperties {
 
     public Seed getSeed() { return seed; }
     public void setSeed(Seed seed) { this.seed = seed; }
+
+    public BootstrapAdmin getBootstrapAdmin() { return bootstrapAdmin; }
+    public void setBootstrapAdmin(BootstrapAdmin bootstrapAdmin) { this.bootstrapAdmin = bootstrapAdmin; }
 
     public static class Datasource {
         private String mode = "auto";
@@ -242,5 +246,21 @@ public class AuthProperties {
         public void setGatewayClientSecret(String gatewayClientSecret) { this.gatewayClientSecret = gatewayClientSecret; }
         public String getBackendClientSecret() { return backendClientSecret; }
         public void setBackendClientSecret(String backendClientSecret) { this.backendClientSecret = backendClientSecret; }
+    }
+
+    public static class BootstrapAdmin {
+        private String username = "";
+        private String email = "";
+        private String password = "";
+        private String fullName = "Platform Administrator";
+
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+        public String getFullName() { return fullName; }
+        public void setFullName(String fullName) { this.fullName = fullName; }
     }
 }

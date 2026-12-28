@@ -69,7 +69,7 @@ public class SmartDataSourceConfig {
         }
 
         this.activeEngine = ActiveDatabaseEngine.H2_FALLBACK;
-        log.warn("[DATABASE] PostgreSQL unavailable at {} ({}). Falling back seamlessly to embedded H2 (MODE=PostgreSQL) so the application runs zero-config.",
+        log.warn("[DATABASE] PostgreSQL unavailable at {} ({}). Falling back to embedded H2 (MODE=PostgreSQL).",
                 target.jdbcUrl(), failureReason);
         return buildH2DataSource(dsProps.getH2());
     }

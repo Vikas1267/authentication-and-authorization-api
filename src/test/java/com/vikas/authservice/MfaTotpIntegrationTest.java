@@ -71,7 +71,7 @@ class MfaTotpIntegrationTest {
         String base32Secret = objectMapper.readTree(setupRes.getResponse().getContentAsString())
                 .at("/data/secret").asText();
 
-        // Enable MFA with current password + valid TOTP code (using T - 60s so next step T is unused!)
+        // Enable MFA with current password + valid TOTP code (using T - 60s so next step T is unused)
         Instant earlierWindow = Instant.now().minusSeconds(30);
         String firstCode = totpService.generateCodeForTime(base32Secret, earlierWindow);
 
@@ -90,7 +90,7 @@ class MfaTotpIntegrationTest {
                 .at("/data/recoveryCodes");
         String recoveryCode1 = recoveryCodes.get(0).asText();
 
-        // Step 1 of two-step login returns mfaRequired=true and mfaToken ONLY (no accessToken/refreshToken!)
+        // Step 1 of two-step login returns mfaRequired=true and mfaToken only (no accessToken/refreshToken)
         MvcResult mfaChallengeRes = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"mfauser\",\"password\":\"Strong@Password1\"}"))
@@ -104,12 +104,12 @@ class MfaTotpIntegrationTest {
         String mfaToken = objectMapper.readTree(mfaChallengeRes.getResponse().getContentAsString())
                 .at("/data/mfaToken").asText();
 
-        // Pre-auth boundary: mfaToken MUST NOT access protected endpoints!
+        // Pre-auth boundary: mfaToken must not access protected endpoints
         mockMvc.perform(get("/user/profile")
                         .header("Authorization", "Bearer " + mfaToken))
                 .andExpect(status().isUnauthorized());
 
-        // Replaying the same TOTP step used during enable is rejected!
+        // Replaying the same TOTP step used during enable is rejected
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -117,7 +117,7 @@ class MfaTotpIntegrationTest {
                                 """.formatted(mfaToken, firstCode)))
                 .andExpect(status().isUnauthorized());
 
-        // Submitting the current-window TOTP code succeeds and issues full tokens + cookie!
+        // Submitting the current-window TOTP code succeeds and issues full tokens + cookie
         String currentCode = totpService.generateCodeForTime(base32Secret, Instant.now());
         MvcResult mfaCompleteRes = mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -135,7 +135,7 @@ class MfaTotpIntegrationTest {
                 .at("/data/accessToken").asText();
         assertThat(fullAccessToken).isNotBlank();
 
-        // Reusing already-consumed mfaToken is rejected!
+        // Reusing already-consumed mfaToken is rejected
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -160,7 +160,7 @@ class MfaTotpIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
 
-        // Replaying the consumed single-use recovery code fails!
+        // Replaying the consumed single-use recovery code fails
         MvcResult mfaChallenge3 = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"mfauser\",\"password\":\"Strong@Password1\"}"))

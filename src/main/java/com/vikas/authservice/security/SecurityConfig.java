@@ -128,10 +128,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        List<String> origins = authProperties.getCors().getAllowedOrigins().stream()
-                .filter(o -> o != null && !o.isBlank() && !"*".equals(o.trim()) && !"null".equalsIgnoreCase(o.trim()))
-                .toList();
-        config.setAllowedOrigins(origins);
+        List<String> origins = CorsOriginMatcher.filterSafePatterns(authProperties.getCors().getAllowedOrigins());
+        config.setAllowedOriginPatterns(origins);
         config.setAllowedMethods(authProperties.getCors().getAllowedMethods());
         config.setAllowedHeaders(authProperties.getCors().getAllowedHeaders());
         config.setExposedHeaders(authProperties.getCors().getExposedHeaders());

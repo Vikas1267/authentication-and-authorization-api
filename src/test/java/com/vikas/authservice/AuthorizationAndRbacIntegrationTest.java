@@ -110,7 +110,7 @@ class AuthorizationAndRbacIntegrationTest {
         String publicId = objectMapper.readTree(reg.getResponse().getContentAsString()).at("/data/id").asText();
         String managedToken = loginAndGetAccessToken("managed1", "Strong@Password1");
 
-        // Disable user -> existing access token immediately invalidated!
+        // Disable user -> existing access token invalidated immediately
         mockMvc.perform(patch("/admin/users/" + publicId + "/status")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
