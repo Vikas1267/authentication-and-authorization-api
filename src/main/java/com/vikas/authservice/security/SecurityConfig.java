@@ -66,6 +66,11 @@ public class SecurityConfig {
                     auth.requestMatchers(
                             "/",
                             "/favicon.ico",
+                            "/how-to-use.html",
+                            "/how-to-use.css",
+                            "/how-to-use.js",
+                            "/swagger-custom.css",
+                            "/swagger-guide.js",
                             "/health",
                             "/actuator/health",
                             "/actuator/health/**",

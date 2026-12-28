@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Use &amp; Test — Universal Auth API</title>
+  <link rel="stylesheet" href="/how-to-use.css" />
+  <script src="/how-to-use.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <span class="badge">Universal Auth &amp; AuthZ API v2.0</span>
+          <h1>How to Use &amp; Test This API</h1>
+          <p class="subtitle">A beginner-friendly guide plus a live tester you can run in 30 seconds before integrating your frontend or backend.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/swagger-ui/index.html">Open Swagger UI</a>
+          <button type="button" class="btn btn-secondary" id="check-health-btn">Check Live Health</button>
+        </div>
+      </div>
+      <div class="health-status" id="health-status" hidden></div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <section class="card">
+      <h2>Part 1 — Test Using Swagger UI (4 Easy Steps)</h2>
+      <ol class="steps">
+        <li>
+          <strong>Register a user:</strong> Open <a href="/swagger-ui/index.html#/Authentication%20%26%20Sessions/register">POST /auth/register</a>, click <b>Try it out</b>, keep or customize the pre-filled JSON, and click <b>Execute</b> (<code>201 Created</code>).
+        </li>
+        <li>
+          <strong>Log in for a token:</strong> Open <a href="/swagger-ui/index.html#/Authentication%20%26%20Sessions/login">POST /auth/login</a>, click <b>Try it out</b>, leave <code>clientId</code> blank, submit your username/email + password, and click <b>Execute</b> (<code>200 OK</code>).
+        </li>
+        <li>
+          <strong>Authorize Swagger:</strong> Copy <code>data.accessToken</code> from the response, click the green <b>Authorize</b> button at the top right of Swagger, paste <b>only the raw token</b> into <code>BearerAuthentication</code>, and click <b>Authorize</b> &rarr; <b>Close</b>.
+        </li>
+        <li>
+          <strong>Call protected endpoints:</strong> Test <a href="/swagger-ui/index.html#/Authentication%20%26%20Sessions/me">GET /auth/me</a>, <code>GET /user/profile</code>, <code>GET /auth/sessions</code>, <code>POST /auth/mfa/setup</code>, or <code>POST /auth/logout</code>.
+        </li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>Part 2 — Quick Interactive Flow Tester</h2>
+      <p class="muted">Try Register &rarr; Login &rarr; Fetch Profile right here on this page:</p>
+      <div class="form-grid">
+        <label>Username
+          <input type="text" id="demo-username" value="" placeholder="e.g. demo_user_123" />
+        </label>
+        <label>Email
+          <input type="email" id="demo-email" value="" placeholder="e.g. demo_user_123@example.com" />
+        </label>
+        <label>Password (8+ chars, Upper/Lower/Digit/Special)
+          <input type="text" id="demo-password" value="Strong@Password1" />
+        </label>
+        <label>Full Name
+          <input type="text" id="demo-fullname" value="Vikas Demo" />
+        </label>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-register">1. Register</button>
+        <button type="button" class="btn btn-primary" id="btn-login">2. Login</button>
+        <button type="button" class="btn btn-secondary" id="btn-me">3. Call /auth/me</button>
+        <button type="button" class="btn btn-secondary" id="btn-copy-token" hidden>Copy accessToken</button>
+      </div>
+      <pre class="output-box" id="tester-output">Click "1. Register" to test live against PostgreSQL...</pre>
+    </section>
+
+    <section class="card full-width">
+      <h2>Part 3 — Connect Any Frontend &amp; Any Backend</h2>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="frontend">Frontend (Fetch / React)</button>
+        <button type="button" class="tab-btn" data-tab="spring">Backend (Spring Boot)</button>
+        <button type="button" class="tab-btn" data-tab="node">Backend (Node.js jose)</button>
+        <button type="button" class="tab-btn" data-tab="nginx">Gateway (Nginx)</button>
+      </div>
+      <pre class="output-box" id="snippet-box"></pre>
+    </section>
+  </main>
+</body>
+</html>

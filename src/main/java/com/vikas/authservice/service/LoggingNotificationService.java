@@ -2,12 +2,12 @@ package com.vikas.authservice.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
-@ConditionalOnMissingBean(SmtpEmailNotificationService.class)
+@ConditionalOnExpression("!T(org.springframework.util.StringUtils).hasText('${spring.mail.host:}')")
 public class LoggingNotificationService implements NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingNotificationService.class);

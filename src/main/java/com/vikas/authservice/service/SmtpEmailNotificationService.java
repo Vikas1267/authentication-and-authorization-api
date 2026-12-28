@@ -3,14 +3,14 @@ package com.vikas.authservice.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
-@ConditionalOnProperty(prefix = "spring.mail", name = "host", matchIfMissing = false)
+@ConditionalOnExpression("T(org.springframework.util.StringUtils).hasText('${spring.mail.host:}')")
 public class SmtpEmailNotificationService implements NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(SmtpEmailNotificationService.class);
@@ -23,7 +23,9 @@ public class SmtpEmailNotificationService implements NotificationService {
             @Value("${spring.mail.username:no-reply@authservice.local}") String fromAddress
     ) {
         this.mailSender = mailSender;
-        this.fromAddress = fromAddress;
+        this.fromAddress = (fromAddress != null && !fromAddress.isBlank())
+                ? fromAddress.trim()
+                : "no-reply@authservice.local";
     }
 
     @Override

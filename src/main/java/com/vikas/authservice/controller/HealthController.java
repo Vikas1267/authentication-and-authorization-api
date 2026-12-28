@@ -67,6 +67,7 @@ public class HealthController {
         endpoints.put("jwks", baseUrl + "/.well-known/jwks.json");
         if (swaggerUiEnabled) {
             endpoints.put("swaggerUi", baseUrl + "/swagger-ui/index.html");
+            endpoints.put("howToUse", baseUrl + "/how-to-use.html");
         }
 
         Map<String, Object> body = new LinkedHashMap<>();

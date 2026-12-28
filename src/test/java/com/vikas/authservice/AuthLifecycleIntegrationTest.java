@@ -68,6 +68,16 @@ class AuthLifecycleIntegrationTest {
         mockMvc.perform(get("/actuator/health/liveness"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(get("/how-to-use.html"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/swagger-guide.js"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/swagger-guide.js")));
     }
 
     @Test
