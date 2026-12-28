@@ -78,6 +78,11 @@ class AuthLifecycleIntegrationTest {
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/swagger-guide.js")));
+
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags[0].name").value("Authentication & Sessions"))
+                .andExpect(jsonPath("$.tags.length()").value(10));
     }
 
     @Test

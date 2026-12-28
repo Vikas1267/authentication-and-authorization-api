@@ -1,37 +1,40 @@
 # Authentication & Authorization API
 
+[![CI](https://github.com/Vikas1267/authentication-and-authorization-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Vikas1267/authentication-and-authorization-api/actions/workflows/ci.yml)
+
 Centralized authentication and authorization service built with Spring Boot 3.5, Spring Security 6.5, PostgreSQL, and asymmetric JWTs (`RS256`, `PS256`, or `ES384`).
 
 Designed to sit between **any frontend** (React, Next.js, Vue, Angular, mobile apps) and **any backend or API gateway** (Spring Boot, Node.js, Python, Go, Nginx, Traefik). Backends can verify tokens offline using public JWKS keys or call online policy/introspection endpoints.
 
 ---
 
-## Live Deployment (24/7 Always-Free: Oracle Cloud Mumbai)
+## Live Deployment (24/7 HTTPS Always-Free: Oracle Cloud Mumbai)
 
-Opening the server IP in a browser redirects directly to the interactive Swagger UI:
+Opening the IP in a browser automatically upgrades to **HTTPS** (Let's Encrypt TLS via Caddy) and opens Swagger UI with a built-in **`? How to Use / Test`** guide button:
 
 | Link | URL | What it does |
 |---|---|---|
-| **Open IP / Interactive Swagger UI** | http://137.23.45.89/swagger-ui/index.html | Test every endpoint directly in your browser (`http://137.23.45.89/` redirects here automatically) |
-| **Health Check** | http://137.23.45.89/health | App, PostgreSQL (`POSTGRESQL`), and signing key status |
-| **OIDC Discovery** | http://137.23.45.89/.well-known/openid-configuration | Standard OpenID / OAuth 2.0 metadata |
-| **Public JWKS Keys** | http://137.23.45.89/.well-known/jwks.json | Public RSA keys for backend JWT verification |
+| **Open Live Swagger UI (HTTPS)** | https://137.23.45.89/swagger-ui/index.html | Test every endpoint interactively (`https://137.23.45.89/` redirects here automatically) |
+| **Interactive Guide & Live Tester** | https://137.23.45.89/how-to-use.html | Step-by-step walkthrough, one-click flow tester, and frontend/backend code snippets |
+| **Health Check** | https://137.23.45.89/health | App, PostgreSQL (`POSTGRESQL`), and signing key status |
+| **OIDC Discovery** | https://137.23.45.89/.well-known/openid-configuration | Standard OpenID / OAuth 2.0 metadata |
+| **Public JWKS Keys** | https://137.23.45.89/.well-known/jwks.json | Public RSA keys for backend JWT verification |
+| **Postman Collection** | [Auth-API.postman_collection.json](docs/Auth-API.postman_collection.json) | Pre-configured collection with auto token capture |
 
-> **Always-on 24/7:** Hosted on an Oracle Cloud Infrastructure (OCI) `ap-mumbai-1` Always Free Ubuntu VM running PostgreSQL 16 + Docker Compose behind Nginx (with zero free-tier sleep delays — typical response times are ~50–100 ms). If you later attach a domain name and HTTPS certificate, set `JWT_ISSUER=https://yourdomain.com`, `AUTH_COOKIES_SECURE=true`, and `AUTH_COOKIES_SAME_SITE=Strict` (or `None` for cross-origin cookie SPAs) in `.env`. *(Note: some browsers in strict Incognito "Always Use HTTPS" mode may warn or block raw `http://` IP navigation; open `http://137.23.45.89/` in a normal browser tab until a domain/TLS cert is attached.)*
+> **Always-on 24/7 with HTTPS:** Hosted on an Oracle Cloud Infrastructure (OCI) `ap-mumbai-1` Always Free Ubuntu VM running PostgreSQL 16 + Docker Compose behind Caddy (`shortlived` Let's Encrypt IPv4 TLS cert, auto-renewed automatically, HTTP/2 & HTTP/3, gzip, zero sleep delays).
 
 ---
 
 ## How to Use Swagger UI (Step-by-Step for Beginners)
 
-Demo dev accounts are disabled in production, so start by creating your own user:
+Demo dev accounts are disabled in production, so start by creating your own user (you can also click **`? How to Use / Test`** at the top of Swagger UI or open https://137.23.45.89/how-to-use.html):
 
 1. **Open Swagger UI**
-   Go to http://137.23.45.89/ (it opens Swagger UI automatically) or http://137.23.45.89/swagger-ui/index.html.
+   Go to https://137.23.45.89/ (it opens Swagger UI automatically) or https://137.23.45.89/swagger-ui/index.html.
 
 2. **Register a new user (`POST /auth/register`)**
-   - Scroll to **Authentication & Sessions** and click **`POST /auth/register`**.
-   - Click **`Try it out`**.
-   - Edit the request body (passwords need at least 8 characters with uppercase, lowercase, a number, and a special character):
+   - Look at **`Authentication & Sessions`** right at the top and click **`POST /auth/register`** -> **`Try it out`**.
+   - A valid sample JSON body is already pre-filled (`Strong@Password1` satisfies length >= 8 + upper/lower/digit/special rules). Change username/email if someone already registered it:
      ```json
      {
        "username": "vikas_demo",
@@ -44,7 +47,7 @@ Demo dev accounts are disabled in production, so start by creating your own user
 
 3. **Log in to get your JWT token (`POST /auth/login`)**
    - Click **`POST /auth/login`** -> **`Try it out`**.
-   - Send:
+   - Leave `clientId` blank and send:
      ```json
      {
        "usernameOrEmail": "vikas_demo",
@@ -134,14 +137,14 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://137.23.45.89
+          issuer-uri: https://137.23.45.89
 ```
 
 ### 3. Node.js / Express Backend (`jose`)
 ```js
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const ISSUER = "http://137.23.45.89";
+const ISSUER = "https://137.23.45.89";
 const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
 
 export async function requireAuth(req, res, next) {
@@ -157,11 +160,11 @@ export async function requireAuth(req, res, next) {
 }
 ```
 
-### 4. Nginx Reverse Proxy (`auth_request`)
+### 4. Nginx / Caddy Reverse Proxy (`auth_request` / `forward_auth`)
 ```nginx
 location = /_auth_verify {
     internal;
-    proxy_pass http://137.23.45.89/auth/verify;
+    proxy_pass https://137.23.45.89/auth/verify;
     proxy_pass_request_body off;
     proxy_set_header Content-Length "";
     proxy_set_header X-Api-Key "ak_live_your_gateway_api_key";
@@ -254,7 +257,7 @@ openssl rsa -pubout -in private.pem -out public.pem
 openssl rand -base64 32
 ```
 
-Deployment files: [.env.example](.env.example), [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml), and [render.yaml](render.yaml).
+Deployment & tooling files: [.env.example](.env.example), [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml), [render.yaml](render.yaml), [ci.yml](.github/workflows/ci.yml), and [Auth-API.postman_collection.json](docs/Auth-API.postman_collection.json).
 
 Run the test suite locally:
 

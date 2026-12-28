@@ -8,13 +8,40 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.tags.Tag;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Configuration
 public class OpenApiConfig {
+
+    private static final List<Tag> ORDERED_TAGS = List.of(
+            new Tag().name("Authentication & Sessions")
+                    .description("Start here: registration, login, refresh rotation, logout, and active session management"),
+            new Tag().name("Multi-Factor Authentication (TOTP MFA)")
+                    .description("RFC 6238 TOTP setup, verification, recovery codes, and MFA lifecycle"),
+            new Tag().name("User Profile")
+                    .description("Authenticated user profile endpoints"),
+            new Tag().name("Account Recovery & Verification")
+                    .description("Password management, forgot/reset password, and email verification"),
+            new Tag().name("OAuth 2.0 / OIDC Endpoints")
+                    .description("Authorization Code + PKCE (S256), Client Credentials (M2M), Refresh Token, RFC 8693 Token Exchange, Introspection, Revocation, and UserInfo"),
+            new Tag().name("Backend & Gateway Verification")
+                    .description("RFC 7662 introspection, policy checks, and reverse-proxy ForwardAuth for any backend or gateway"),
+            new Tag().name("OIDC & JWK Discovery")
+                    .description("Standard discovery and public key endpoints for polyglot backends and API gateways"),
+            new Tag().name("Health")
+                    .description("Service liveness and readiness probe"),
+            new Tag().name("Protected Sample Endpoints")
+                    .description("Convenience endpoints for verifying JWT authentication and role enforcement"),
+            new Tag().name("Admin & Governance")
+                    .description("RBAC user management, role/permission creation, OAuth2 client registration, key rotation, and security audit logs")
+    );
 
     @Bean
     public OpenAPI customOpenAPI() {
@@ -37,28 +64,7 @@ public class OpenApiConfig {
                 .externalDocs(new ExternalDocumentation()
                         .description("Open Step-by-Step Interactive Guide (/how-to-use.html)")
                         .url("/how-to-use.html"))
-                .tags(List.of(
-                        new Tag().name("Authentication & Sessions")
-                                .description("Start here: registration, login, refresh rotation, logout, and active session management"),
-                        new Tag().name("Multi-Factor Authentication (TOTP MFA)")
-                                .description("RFC 6238 TOTP setup, verification, recovery codes, and MFA lifecycle"),
-                        new Tag().name("User Profile")
-                                .description("Authenticated user profile endpoints"),
-                        new Tag().name("Account Recovery & Verification")
-                                .description("Password management, forgot/reset password, and email verification"),
-                        new Tag().name("OAuth 2.0 / OIDC Endpoints")
-                                .description("Authorization Code + PKCE (S256), Client Credentials (M2M), Refresh Token, RFC 8693 Token Exchange, Introspection, Revocation, and UserInfo"),
-                        new Tag().name("Backend & Gateway Verification")
-                                .description("RFC 7662 introspection, policy checks, and reverse-proxy ForwardAuth for any backend or gateway"),
-                        new Tag().name("OIDC & JWK Discovery")
-                                .description("Standard discovery and public key endpoints for polyglot backends and API gateways"),
-                        new Tag().name("Health")
-                                .description("Service liveness and readiness probe"),
-                        new Tag().name("Protected Sample Endpoints")
-                                .description("Convenience endpoints for verifying JWT authentication and role enforcement"),
-                        new Tag().name("Admin & Governance")
-                                .description("RBAC user management, role/permission creation, OAuth2 client registration, key rotation, and security audit logs")
-                ))
+                .tags(new ArrayList<>(ORDERED_TAGS))
                 .addSecurityItem(new SecurityRequirement().addList("BearerAuthentication"))
                 .components(new Components()
                         .addSecuritySchemes("BearerAuthentication", new SecurityScheme()
@@ -74,5 +80,21 @@ public class OpenApiConfig {
                                 .name("X-Api-Key")
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)));
+    }
+
+    @Bean
+    public OpenApiCustomizer orderedTagsCustomizer() {
+        return openApi -> {
+            Map<String, Tag> byName = new LinkedHashMap<>();
+            for (Tag t : ORDERED_TAGS) {
+                byName.put(t.getName(), t);
+            }
+            if (openApi.getTags() != null) {
+                for (Tag scanned : openApi.getTags()) {
+                    byName.putIfAbsent(scanned.getName(), scanned);
+                }
+            }
+            openApi.setTags(new ArrayList<>(byName.values()));
+        };
     }
 }
