@@ -6,17 +6,18 @@ Designed to sit between **any frontend** (React, Next.js, Vue, Angular, mobile a
 
 ---
 
-## Live Deployment (Free Tier: Render + Neon)
+## Live Deployment (24/7 Always-Free: Oracle Cloud Mumbai)
+
+Opening the server IP in a browser redirects directly to the interactive Swagger UI:
 
 | Link | URL | What it does |
 |---|---|---|
-| **Interactive Swagger UI** | https://universal-auth-api-rhm4.onrender.com/swagger-ui/index.html | Test every endpoint directly in your browser |
-| **API Overview** | https://universal-auth-api-rhm4.onrender.com/ | Service metadata and discovery URLs |
-| **Health Check** | https://universal-auth-api-rhm4.onrender.com/health | App, PostgreSQL (`POSTGRESQL`), and signing key status |
-| **OIDC Discovery** | https://universal-auth-api-rhm4.onrender.com/.well-known/openid-configuration | Standard OpenID / OAuth 2.0 metadata |
-| **Public JWKS Keys** | https://universal-auth-api-rhm4.onrender.com/.well-known/jwks.json | Public RSA keys for backend JWT verification |
+| **Open IP / Interactive Swagger UI** | http://137.23.45.89/swagger-ui/index.html | Test every endpoint directly in your browser (`http://137.23.45.89/` redirects here automatically) |
+| **Health Check** | http://137.23.45.89/health | App, PostgreSQL (`POSTGRESQL`), and signing key status |
+| **OIDC Discovery** | http://137.23.45.89/.well-known/openid-configuration | Standard OpenID / OAuth 2.0 metadata |
+| **Public JWKS Keys** | http://137.23.45.89/.well-known/jwks.json | Public RSA keys for backend JWT verification |
 
-> **First-load note:** This demo runs on Render's Free tier (`0.15` CPU / `512 MB` RAM) backed by Neon Serverless PostgreSQL (`ap-southeast-1`). If nobody has used the API for 15 minutes, Render puts the container to sleep — the first request wakes it up, and warm requests respond in ~150 ms. See [Keeping the Live API Warm (24/7 Free)](#keeping-the-live-api-warm-247-free) below to avoid sleep delays on all devices.
+> **Always-on 24/7:** Hosted on an Oracle Cloud Infrastructure (OCI) `ap-mumbai-1` Always Free Ubuntu VM running PostgreSQL 16 + Docker Compose behind Nginx (with zero free-tier sleep delays — typical response times are ~50–100 ms). If you later attach a domain name and HTTPS certificate, set `JWT_ISSUER=https://yourdomain.com`, `AUTH_COOKIES_SECURE=true`, and `AUTH_COOKIES_SAME_SITE=Strict` (or `None` for cross-origin cookie SPAs) in `.env`. *(Note: some browsers in strict Incognito "Always Use HTTPS" mode may warn or block raw `http://` IP navigation; open `http://137.23.45.89/` in a normal browser tab until a domain/TLS cert is attached.)*
 
 ---
 
@@ -25,7 +26,7 @@ Designed to sit between **any frontend** (React, Next.js, Vue, Angular, mobile a
 Demo dev accounts are disabled in production, so start by creating your own user:
 
 1. **Open Swagger UI**
-   Go to https://universal-auth-api-rhm4.onrender.com/swagger-ui/index.html.
+   Go to http://137.23.45.89/ (it opens Swagger UI automatically) or http://137.23.45.89/swagger-ui/index.html.
 
 2. **Register a new user (`POST /auth/register`)**
    - Scroll to **Authentication & Sessions** and click **`POST /auth/register`**.
@@ -120,11 +121,11 @@ docker compose up -d --build
 ## Connecting Your Frontend & Backend
 
 ### 1. Frontend (React / Next.js / Vue / Mobile)
-- Add your frontend's exact origin (for example `https://my-app.vercel.app`) to `CORS_ALLOWED_ORIGINS` in Render **Environment** (`http://localhost:3000`, `http://localhost:5173`, and `http://localhost:4200` can be listed comma-separated).
+- Add your frontend's exact origin (for example `https://my-app.vercel.app`) to `CORS_ALLOWED_ORIGINS` in `/opt/auth-api/.env` on the server (`http://localhost:3000`, `http://localhost:5173`, and `http://localhost:4200` are already included) and run `sudo docker compose up -d`.
 - **JSON Bearer mode (works on every browser & mobile app out of the box)**:
   Call `POST /auth/login` -> read `data.accessToken` & `data.refreshToken` -> send `Authorization: Bearer <accessToken>` to your backend -> refresh with `POST /auth/refresh`.
 - **HttpOnly Cookie mode (optional for SPAs)**:
-  Send header `X-Token-Transport: cookie` on `/auth/login` and `/auth/refresh`. If your frontend and auth API are on different domains (e.g. `vercel.app` -> `onrender.com`), set `AUTH_COOKIES_SAME_SITE=None` and keep `AUTH_COOKIES_SECURE=true`.
+  Send header `X-Token-Transport: cookie` on `/auth/login` and `/auth/refresh`. For cross-domain cookie SPAs over HTTPS, set `AUTH_COOKIES_SAME_SITE=None` and `AUTH_COOKIES_SECURE=true`.
 
 ### 2. Spring Boot Resource Server (`application.yml`)
 ```yaml
@@ -133,14 +134,14 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: https://universal-auth-api-rhm4.onrender.com
+          issuer-uri: http://137.23.45.89
 ```
 
 ### 3. Node.js / Express Backend (`jose`)
 ```js
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const ISSUER = "https://universal-auth-api-rhm4.onrender.com";
+const ISSUER = "http://137.23.45.89";
 const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
 
 export async function requireAuth(req, res, next) {
@@ -160,7 +161,7 @@ export async function requireAuth(req, res, next) {
 ```nginx
 location = /_auth_verify {
     internal;
-    proxy_pass https://universal-auth-api-rhm4.onrender.com/auth/verify;
+    proxy_pass http://137.23.45.89/auth/verify;
     proxy_pass_request_body off;
     proxy_set_header Content-Length "";
     proxy_set_header X-Api-Key "ak_live_your_gateway_api_key";
@@ -170,23 +171,12 @@ location = /_auth_verify {
 
 ---
 
-## Keeping the Live API Warm (24/7 Free)
-
-Render Free gives **750 free instance hours/month** per workspace (a 31-day month is 744 hours), and spins down free containers after 15 minutes with zero traffic. To keep warm ~150 ms responses on all devices without cold starts:
-
-1. Create a free monitor on **UptimeRobot** (5-minute interval) or **cron-job.org** (5–10 minute interval).
-2. Point an HTTP `GET` check to:
-   `https://universal-auth-api-rhm4.onrender.com/actuator/health/liveness`
-3. Ping **`/actuator/health/liveness`** rather than `/health` — it checks JVM/web liveness without querying PostgreSQL, keeping Render warm while allowing Neon Serverless Postgres to scale to zero when idle so you stay well within Neon's 100 CU-hours/month free tier. *(Make sure no other Render services in your workspace are active at the same time so you stay inside 750 hours/month.)*
-
----
-
 ## API Endpoints Reference
 
 ### Discovery & Health
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/` | Public | Service metadata and discovery URLs |
+| `GET` | `/` | Public | Redirects browsers to Swagger UI (`302`), or returns JSON discovery metadata |
 | `GET` | `/health` | Public | Database connectivity, `databaseEngine`, and JWK key readiness |
 | `GET` | `/actuator/health/liveness` | Public | Lightweight container liveness probe (no DB query) |
 | `GET` | `/.well-known/jwks.json` | Public | Public asymmetric signing keys |
